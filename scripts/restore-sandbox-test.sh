@@ -108,12 +108,6 @@ esac'
 # git：只记录，绝不真的 clone，也不写任何文件
 make_stub git ''
 
-# cargo：install --list 报出「已安装」，让 restore.sh 走跳过分支，绝不真的安装
-make_stub cargo 'if [[ "${1:-}" == "install" && "${2:-}" == "--list" ]]; then
-	echo "cargo-cache v0.8.0:"
-	echo "cargo-update v16.0.0:"
-fi'
-
 # fish：恒返回 0 —— functions -q fisher 判为「已存在」，
 #       于是跳过 curl 网络下载；fisher update 也只是被记录
 make_stub fish ''

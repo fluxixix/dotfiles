@@ -86,27 +86,6 @@ function u --description "Update everything"
         _skip "go"
     end
 
-    # ── Rust ──────────────────────────────────────────────────────────────────
-    _section "Rust"
-    if command -q rustup
-        rustup update
-        if command -q cargo
-            if test -x ~/.cargo/bin/cargo-install-update
-                _run "cargo-update" cargo install-update -a
-            else
-                _skip "cargo-update (run: cargo install cargo-update)"
-            end
-            if test -x ~/.cargo/bin/cargo-cache
-                _run "cargo-cache" cargo cache --autoclean
-            else
-                _skip "cargo-cache (run: cargo install cargo-cache)"
-            end
-        end
-        _ok "Rust updated"
-    else
-        _skip "rustup"
-    end
-
     # ── Node ──────────────────────────────────────────────────────────────────
     _section "Node"
     if command -q npm
@@ -160,14 +139,6 @@ function u --description "Update everything"
         _skip "ya"
     end
 
-    # ── macOS App Store ───────────────────────────────────────────────────────
-    _section "Mac App Store"
-    if command -q mas
-        _run "MAS updated" mas upgrade
-    else
-        _skip "mas"
-    end
-
     # ── Mole ──────────────────────────────────────────────────────────────────
     _section "Mole"
     if command -q mo
@@ -176,10 +147,6 @@ function u --description "Update everything"
     else
         _skip "mo (mole)"
     end
-
-    # ── App caches ────────────────────────────────────────────────────────────
-    _section "App Caches"
-    _run "CleanShot media cleared" rm -rf ~/Library/Application\ Support/CleanShot/media
 
     # ── Done ──────────────────────────────────────────────────────────────────
     echo ""

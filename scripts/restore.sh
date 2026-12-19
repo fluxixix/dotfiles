@@ -145,24 +145,6 @@ else
 	fi
 fi
 # ──────────────────────────────────────────────────
-# Cargo packages
-# ──────────────────────────────────────────────────
-section "Cargo packages"
-
-if ! command -v cargo &>/dev/null; then
-	warn "cargo not found in PATH, skipping cargo installs"
-else
-	for pkg in cargo-cache cargo-update; do
-		if cargo install --list | grep -q "^${pkg} "; then
-			info "$pkg is already installed, skipping"
-		else
-			cargo install "$pkg"
-			info "Installed $pkg"
-		fi
-	done
-fi
-
-# ──────────────────────────────────────────────────
 # Global npm packages
 # ──────────────────────────────────────────────────
 section "Global npm packages"

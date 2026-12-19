@@ -6,8 +6,6 @@ set -gx STARSHIP_CONFIG "$HOME/.config/starship/starship.toml"
 set -gx NPM_CONFIG_USERCONFIG ~/.config/npm/npmrc
 set -gx PNPM_HOME "$HOME/Library/pnpm"
 set -gx OMO_SEND_ANONYMOUS_TELEMETRY 0
-set -gx CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS 1
-set -gx CLAUDE_CODE_NO_FLICKER 1
 
 # ── Homebrew
 set -gx HOMEBREW_API_DOMAIN    "https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles/api"
@@ -22,8 +20,6 @@ set -gx HOMEBREW_MAKE_JOBS      (sysctl -n hw.logicalcpu)
 fish_add_path "$HOME/.asdf/shims" # asdf
 fish_add_path "$HOME/.local/bin"
 fish_add_path -g "$HOME/Library/Application Support/JetBrains/Toolbox/scripts"
-fish_add_path "/opt/homebrew/opt/openjdk/bin"
-fish_add_path -g "/opt/homebrew/opt/rustup/bin"
 fish_add_path "$HOME/.antigravity/antigravity/bin"
 fish_add_path -g "$PNPM_HOME/bin"
 fish_add_path "$HOME/.strix/bin" # strix
@@ -71,7 +67,6 @@ if status is-interactive
     abbr -a copy 'pbcopy'
     abbr -a ports 'lsof -i -P | grep -i "listen"'
     abbr -a qc  'qoderclicn'
-    abbr -a claude 'claude --dangerously-skip-permissions'
 
     # Xcode
     abbr -a xcode-clt 'sudo xcode-select -s /Library/Developer/CommandLineTools'
@@ -136,4 +131,6 @@ set --export BUN_INSTALL "$HOME/.bun"
 set --export PATH $BUN_INSTALL/bin $PATH
 
 # fuck
-thefuck --alias | source
+if command -q thefuck
+    thefuck --alias | source
+end

@@ -36,7 +36,6 @@
 前置条件：
 
 - 安装 Homebrew 与 Git，并配置好 GitHub SSH 访问（`scripts/setup.sh` 可代为生成密钥并写入 `~/.ssh/config`；首次使用需先在 GitHub 添加公钥）。
-- 登录 Mac App Store 账户，Brewfile 中包含 `mas` 应用。
 
 克隆到 `~/dotfiles`——建议就用这个路径，`scripts/setup.sh` 固定按 `$HOME/dotfiles` 克隆并调用其中的 `restore.sh`：
 
@@ -86,7 +85,7 @@ Gemini CLI 由 `restore.sh` 通过 npm 全局安装；换机后需手动在 `~/.
 | [starship/](starship/) | Starship 提示符及各模块符号（`starship.toml`） |
 | [tmux/](tmux/) | `tmux.conf`（前缀键、TPM 插件）与 `tmux.conf.local` |
 | [yazi/](yazi/) | 文件管理器配置（`init.lua`、`keymap.toml`、`theme.toml`、`yazi.toml`、`package.toml`） |
-| [Brewfile](Brewfile) | Homebrew、Cask、Mac App Store、VS Code、Cargo、uv 依赖清单 |
+| [Brewfile](Brewfile) | Homebrew、Cask、VS Code、uv 依赖清单 |
 
 `yazi/plugins/`、`yazi/flavors/`、`fish/completions/`、`fish/conf.d/`、`tmux/plugins/` 及部分 Fisher/fzf 生成的函数已在 `.gitignore` 中排除，需要由对应包管理器恢复；`scripts/privacy-*.sh` 是 privacy.sexy 生成的产物，同样不入库。
 
@@ -102,10 +101,10 @@ Gemini CLI 由 `restore.sh` 通过 npm 全局安装；换机后需手动在 `~/.
 | 文件管理 | Yazi、eza、bat | [yazi/](yazi/)、[eza/](eza/)、[bat/](bat/) |
 | 搜索 | ripgrep + fzf（`Ctrl-G` 实时搜索） | [fish/functions/](fish/functions/) |
 | 窗口管理 | AeroSpace + borders | [aerospace/](aerospace/) |
-| 版本控制 | git + Delta + git-lfs | [git/](git/) |
-| 语言运行时 | Go、Rust（rustup）、Node（npm/pnpm）、Python（uv）、OpenJDK | [Brewfile](Brewfile) |
+| 版本控制 | git + Delta | [git/](git/) |
+| 语言运行时 | Go、Node（npm/pnpm）、Python（uv） | [Brewfile](Brewfile) |
 
-完整的软件清单都在 [Brewfile](Brewfile) 里，包含 Homebrew formula、Cask 应用、VS Code 扩展、Cargo 与 uv 工具。
+完整的软件清单都在 [Brewfile](Brewfile) 里，包含 Homebrew formula、Cask 应用、VS Code 扩展与 uv 工具。
 
 ## 🔗 部署流程
 
@@ -117,8 +116,7 @@ flowchart TD
     D --> E["brew bundle --file=~/dotfiles/Brewfile"]
     E --> F["克隆 TPM 并 install_plugins"]
     F --> G["写入 /etc/shells 并 chsh 切换 Fish"]
-    G --> H["cargo install cargo-cache cargo-update"]
-    H --> N["npm install -g @google/gemini-cli"]
+    G --> N["npm install -g @google/gemini-cli"]
     N --> I["引导 Fisher 并 fisher update"]
     I --> Z["完成"]
     style A fill:#4aae47,color:#fff
@@ -130,7 +128,6 @@ flowchart TD
 需要手动完成或授权的环节：
 
 - 写入 `/etc/shells` 与 `chsh` 需要 `sudo` 授权。
-- Mac App Store 应用安装需要先登录账户。
 - 首次使用需先配置 GitHub SSH 密钥。
 
 ## 📂 配置怎么落到 `~/.config`
@@ -164,7 +161,6 @@ flowchart LR
 | `copy` | `pbcopy` |
 | `ports` | `lsof -i -P \| grep -i "listen"` |
 | `qc` | `qoderclicn` |
-| `claude` | `claude --dangerously-skip-permissions` |
 | `xcode-clt` | `sudo xcode-select -s /Library/Developer/CommandLineTools` |
 | `xcode-app` | `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` |
 | `bi` / `bri` / `bui` | `brew install` / `brew reinstall` / `brew uninstall --zap` |
@@ -197,13 +193,12 @@ tmux 以前缀键 `Ctrl-A` 为主：`=` / `-` 水平/垂直分屏，`c` 新建�
 - Homebrew：`brew update` / `upgrade` / `upgrade --cask --greedy` / `autoremove` / `cleanup --prune=all`（不再自动重写 `Brewfile`）。
 - Neovim：`Lazy! sync`、`AstroUpdate`、`MasonToolsUpdate`、`TSUpdateSync`。
 - Go：遍历 `GOPATH/bin` 中的可执行文件，重新 `go install <pkg>@latest`。
-- Rust：`rustup update`、`cargo install-update -a`、`cargo cache --autoclean`。
 - Node：`npm update -g`、`npm cache clean --force`、`pnpm update -g`、`pnpm store prune`。
 - Python：`uv tool upgrade --all`。
 - Fisher：`fisher update`。
 - tmux：逐个插件执行 `git pull --ff-only` 与子模块更新。
 - Yazi：`ya pkg upgrade`，失败最多重试 3 次。
-- Mac App Store：`mas upgrade`；Mole：`mo clean` 与 `mo purge`；并清理 CleanShot 的媒体缓存。
+- Mole：`mo clean` 与 `mo purge`。
 
 结尾会输出 `✓ All updated` 或 `✗ Update finished with N failure(s)`，以失败计数汇总结果（函数本身不会返回非零退出码）。`u` 不会拉取本仓库，配置同步需自行执行 Git 操作。
 
