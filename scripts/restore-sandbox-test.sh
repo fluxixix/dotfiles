@@ -118,6 +118,10 @@ fi'
 #       于是跳过 curl 网络下载；fisher update 也只是被记录
 make_stub fish ''
 
+# npm：任何调用都返回 0 —— npm list -g 判为「已安装」，
+#      于是跳过 npm install -g，绝不真的安装全局包
+make_stub npm ''
+
 # 只记录、只返回 0 的「危险命令」桩
 make_stub sudo ''
 make_stub chsh ''
@@ -304,10 +308,10 @@ fi
 # 断言 6：安全性（无变更性包操作）
 # ──────────────────────────────────────────────────
 section "断言 6：安全性（桩日志里不得出现变更性包操作）"
-FORBIDDEN_RE='(brew (install|upgrade|uninstall|reinstall)([[:space:]]|$))|(cargo (uninstall|upgrade|reinstall)([[:space:]]|$))|(cargo install [^-])'
+FORBIDDEN_RE='(brew (install|upgrade|uninstall|reinstall)([[:space:]]|$))|(cargo (uninstall|upgrade|reinstall)([[:space:]]|$))|(cargo install [^-])|(npm install -g)'
 violations="$(grep -E "$FORBIDDEN_RE" "$STUB_LOG" || true)"
 if [[ -z "$violations" ]]; then
-	ok "断言 6：未出现 brew install/upgrade/uninstall/reinstall 或 cargo install <pkg>/uninstall/upgrade/reinstall"
+	ok "断言 6：未出现 brew install/upgrade/uninstall/reinstall、cargo install <pkg>/uninstall/upgrade/reinstall 或 npm install -g"
 else
 	bad "断言 6：发现变更性包操作（期望无，实际命中如下）"
 	echo "$violations"

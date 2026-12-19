@@ -163,6 +163,23 @@ else
 fi
 
 # ──────────────────────────────────────────────────
+# Global npm packages
+# ──────────────────────────────────────────────────
+section "Global npm packages"
+
+if ! command -v npm &>/dev/null; then
+	warn "npm not found in PATH, skipping global npm installs"
+else
+	if npm list -g @google/gemini-cli --depth=0 &>/dev/null; then
+		info "@google/gemini-cli is already installed, skipping"
+	else
+		# npm 12+ blocks native build scripts by default; allow node-pty so Gemini CLI's shell tool works
+		npm install -g @google/gemini-cli --allow-scripts=node-pty,@github/keytar
+		info "Installed @google/gemini-cli"
+	fi
+fi
+
+# ──────────────────────────────────────────────────
 # Fisher (Fish plugin manager)
 # ──────────────────────────────────────────────────
 section "Fisher"

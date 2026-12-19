@@ -65,6 +65,8 @@ Yazi 的插件与风味不在仓库内，需要单独恢复：
 ya pkg install
 ```
 
+Gemini CLI 由 `restore.sh` 通过 npm 全局安装；换机后需手动在 `~/.gemini/.env` 写入 Google AI Studio 的 `GEMINI_API_KEY`（权限 `600`，不入库），Fish 的 `gemini` 函数会自动加载该文件并带上 Clash 代理（`NODE_USE_ENV_PROXY=1`）。
+
 ## 📁 目录结构
 
 | 目录 / 文件 | 内容 |
@@ -73,7 +75,7 @@ ya pkg install
 | [bat/](bat/) | bat 主题（`themes/Catppuccin Mocha.tmTheme`）与默认 `--theme` 配置 |
 | [btop/](btop/) | btop 资源监视器配置（`btop.conf`，greyscale 主题、`vim_keys`、预设布局） |
 | [eza/](eza/) | eza 的文件类型与权限配色（`theme.yml`） |
-| [fish/](fish/) | `config.fish`（环境变量、PATH、缩写、fzf、代理）、`functions/`（`u`、`y`、`proxy`、`unproxy`、`ripgrep_search`）与 `themes/`（Rosé Pine 主题）；`fish_plugins` 为 Fisher 插件清单 |
+| [fish/](fish/) | `config.fish`（环境变量、PATH、缩写、fzf、代理）、`functions/`（`u`、`y`、`proxy`、`unproxy`、`gemini`、`ripgrep_search`）与 `themes/`（Rosé Pine 主题）；`fish_plugins` 为 Fisher 插件清单 |
 | [ghostty/](ghostty/) | Ghostty 终端配置（字体、主题、窗口、键位、剪贴板）与 `shaders/` 自定义光标着色器 |
 | [git/](git/) | 用户信息、Delta、同步策略与全局忽略（`config`、`ignore`、`themes.gitconfig`） |
 | [go-musicfox/](go-musicfox/) | go-musicfox 配置（`config.toml`） |
@@ -116,7 +118,8 @@ flowchart TD
     E --> F["克隆 TPM 并 install_plugins"]
     F --> G["写入 /etc/shells 并 chsh 切换 Fish"]
     G --> H["cargo install cargo-cache cargo-update"]
-    H --> I["引导 Fisher 并 fisher update"]
+    H --> N["npm install -g @google/gemini-cli"]
+    N --> I["引导 Fisher 并 fisher update"]
     I --> Z["完成"]
     style A fill:#4aae47,color:#fff
     style Z fill:#3d5a80,color:#fff
