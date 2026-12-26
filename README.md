@@ -58,13 +58,9 @@ for dir in bat btop fish ghostty git npm nvim starship tmux yazi
 end
 ```
 
-Yazi 的插件与风味不在仓库内，需要单独恢复：
+Yazi 的插件与风味不在仓库内，`restore.sh` 会在 `brew bundle` 之后自动执行 `ya pkg install` 恢复。
 
-```fish
-ya pkg install
-```
-
-敏感变量（如 API Key）放在 `~/.config/fish/conf.d/secrets.fish`（权限 `600`，已被 `.gitignore` 忽略，Fish 自动加载），仓库只保留 `fish/secrets.example.fish` 模板。
+敏感变量（如 API Key）放在 `~/.config/fish/conf.d/secrets.fish`（权限 `600`，已被 `.gitignore` 忽略，Fish 自动加载），仓库只保留 `fish/secrets.example.fish` 模板；`restore.sh` 会在该文件不存在时从模板创建并设为 `600`。
 
 ## 📁 目录结构
 

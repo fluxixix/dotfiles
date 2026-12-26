@@ -121,6 +121,7 @@ make_stub sudo ''
 make_stub chsh ''
 make_stub curl ''
 make_stub tee ''
+make_stub ya ''
 
 # bash 桩是必须的：restore.sh 会执行 bash "$TPM_DIR/bin/install_plugins"，
 # 而 $TPM_DIR 真实落在仓库的 tmux/ 目录里（因为 $HOME/.config/tmux 是指向

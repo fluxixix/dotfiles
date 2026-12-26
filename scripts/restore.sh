@@ -108,6 +108,17 @@ section "Brew bundle"
 setup_homebrew_env || die "Homebrew not found. Install Homebrew first."
 brew bundle --file="$DOTFILES_DIR/Brewfile"
 # ──────────────────────────────────────────────────
+# Yazi plugins & flavors
+# ──────────────────────────────────────────────────
+section "Yazi packages"
+
+if command -v ya &>/dev/null; then
+	ya pkg install || warn "ya pkg install failed, run it manually after restore"
+	info "Yazi packages installed"
+else
+	warn "ya not found in PATH, skipping Yazi packages (run 'ya pkg install' manually)"
+fi
+# ──────────────────────────────────────────────────
 # TPM
 # ──────────────────────────────────────────────────
 section "TPM"
@@ -124,6 +135,21 @@ fi
 info "Installing tmux plugins..."
 bash "$TPM_DIR/bin/install_plugins"
 info "Tmux plugins installed"
+# ──────────────────────────────────────────────────
+# Secrets template
+# ──────────────────────────────────────────────────
+section "Secrets"
+
+SECRETS_FILE="$CONFIG_DIR/fish/conf.d/secrets.fish"
+if [[ -f "$SECRETS_FILE" ]]; then
+	chmod 600 "$SECRETS_FILE" 2>/dev/null || true
+	info "Secrets file exists: $SECRETS_FILE"
+else
+	mkdir -p "$(dirname "$SECRETS_FILE")"
+	cp "$DOTFILES_DIR/fish/secrets.example.fish" "$SECRETS_FILE"
+	chmod 600 "$SECRETS_FILE"
+	warn "Created $SECRETS_FILE from template; add your API keys there (gitignored)"
+fi
 # ──────────────────────────────────────────────────
 # Default shell → fish
 # ──────────────────────────────────────────────────
