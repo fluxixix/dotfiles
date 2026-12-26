@@ -33,28 +33,28 @@
 
 ## 🚀 快速开始
 
-前置条件：
+前置条件（全新 macOS 可跳过，直接看下面的 `setup.sh`）：
 
-- 安装 Homebrew 与 Git，并配置好 GitHub / Gitee SSH 访问（`scripts/setup.sh` 可代为生成密钥并写入 `~/.ssh/config`；首次使用需先在 GitHub 与 Gitee 添加公钥）。
+- 已安装 Homebrew 与 Git
+- 配置好 GitHub / Gitee SSH 访问（`scripts/setup.sh` 可代为生成密钥并写入 `~/.ssh/config`；首次使用需先在 GitHub 与 Gitee 添加公钥）
 
-克隆到 `~/dotfiles`——建议就用这个路径，`scripts/setup.sh` 固定按 `$HOME/dotfiles` 克隆并调用其中的 `restore.sh`：
+### 新机第一次：从零执行 setup.sh
 
-```sh
-git clone git@github.com:fluxixix/dotfiles.git ~/dotfiles
-```
-
-新机第一次可以从零跑 `setup.sh`（自动检查 CLT、安装 Homebrew、安装 Git、克隆 dotfiles、恢复配置）：
+`setup.sh` 会依次检查 Xcode CLT、配置 GitHub / Gitee SSH、安装 Homebrew（支持 `HOMEBREW_MIRROR=1` 走 TUNA 镜像）、安装 Git、克隆 `~/dotfiles`，最后调用 `restore.sh`：
 
 ```sh
 # GitHub 可直连时
 curl -fsSL https://raw.githubusercontent.com/fluxixix/dotfiles/main/scripts/setup.sh -o /tmp/setup.sh && bash /tmp/setup.sh
-# 无法直连 GitHub 时走镜像
+# 无法直连 GitHub 时走镜像（ghproxy.net，可用 GITHUB_PROXY 覆盖）
 curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/fluxixix/dotfiles/main/scripts/setup.sh -o /tmp/setup.sh && bash /tmp/setup.sh
 ```
 
-已有仓库时主路径是执行部署脚本：
+### 已经克隆仓库 / 只想部署配置
+
+建议克隆到 `~/dotfiles`（`scripts/setup.sh` 固定按 `$HOME/dotfiles` 操作）：
 
 ```sh
+git clone git@github.com:fluxixix/dotfiles.git ~/dotfiles
 bash ~/dotfiles/scripts/restore.sh
 ```
 
@@ -76,10 +76,11 @@ Yazi 的插件与风味不在仓库内，`restore.sh` 会在 `brew bundle` 之�
 - **Homebrew 默认使用官方源**；只有在设置了 `HOMEBREW_MIRROR=1` 时才启用清华 TUNA 镜像（`HOMEBREW_BREW_GIT_REMOTE` / `HOMEBREW_CORE_GIT_REMOTE` / `HOMEBREW_API_DOMAIN` / `HOMEBREW_BOTTLE_DOMAIN`）：
   - 新机首次安装时临时开启：
     ```bash
-    HOMEBREW_MIRROR=1 bash ~/dotfiles/scripts/setup.sh
+    HOMEBREW_MIRROR=1 bash /tmp/setup.sh
     ```
-  - 已克隆仓库后恢复时临时开启：
+  - 已克隆仓库后更新/恢复时临时开启：
     ```bash
+    HOMEBREW_MIRROR=1 bash ~/dotfiles/scripts/setup.sh
     HOMEBREW_MIRROR=1 bash ~/dotfiles/scripts/restore.sh
     ```
   - 或本机持久化：`set -Ux HOMEBREW_MIRROR 1`（fish universal 变量），或写入 `~/.config/fish/conf.d/local.fish`（与 `secrets.fish` 同目录，已被 `.gitignore` 忽略）：
@@ -97,20 +98,20 @@ Yazi 的插件与风味不在仓库内，`restore.sh` 会在 `brew bundle` 之�
 | --- | --- |
 | [bat/](bat/) | bat 主题（`themes/Catppuccin Mocha.tmTheme`）与默认 `--theme` 配置 |
 | [btop/](btop/) | btop 资源监视器配置（`btop.conf`，greyscale 主题、`vim_keys`、预设布局） |
-| [fish/](fish/) | `config.fish`（环境变量、PATH、缩写、fzf、代理）、`functions/`（`u`、`y`、`proxy`、`unproxy`、`ripgrep_search`）与 `themes/`（Rosé Pine 主题）；`fish_plugins` 为 Fisher 插件清单 |
+| [fish/](fish/) | `config.fish`（环境变量、PATH、缩写、fzf、代理）、`functions/`（`u`、`y`、`proxy`、`unproxy`、`ripgrep_search`）、`secrets.example.fish` 模板与 `themes/`（Rosé Pine 主题）；`fish_plugins` 为 Fisher 插件清单 |
 | [ghostty/](ghostty/) | Ghostty 终端配置（字体、主题、窗口、键位、剪贴板）与 `shaders/` 自定义光标着色器 |
 | [git/](git/) | 用户信息、Delta、同步策略与全局忽略（`config`、`ignore`、`themes.gitconfig`） |
 | [npm/](npm/) | npm / pnpm 配置（`npmrc`，npmmirror 镜像与缓存路径） |
 | [nvim/](nvim/) | 基于 lazy.nvim 的 AstroNvim v5 配置（`init.lua`、`lua/`、`lazy-lock.json`） |
 | [pip/](pip/) | pip 配置（`pip.conf`，清华 PyPI 镜像） |
-| [scripts/](scripts/) | 部署与维护脚本（`restore.sh`、`setup.sh`、rime 更新脚本）；`privacy-*.sh` 由 privacy.sexy 生成，不入库 |
+| [scripts/](scripts/) | 部署与校验脚本（`setup.sh`、`restore.sh`、`ci-check.sh`、`check-brewfile.sh`、rime 更新脚本）；`privacy-*.sh` 由 privacy.sexy 生成，不入库 |
 | [starship/](starship/) | Starship 提示符及各模块符号（`starship.toml`） |
 | [tmux/](tmux/) | `tmux.conf`（前缀键、TPM 插件）与 `tmux.conf.local` |
 | [uv/](uv/) | uv 配置（`uv.toml`，清华 PyPI 镜像） |
 | [yazi/](yazi/) | 文件管理器配置（`init.lua`、`keymap.toml`、`theme.toml`、`yazi.toml`、`package.toml`） |
 | [Brewfile](Brewfile) | Homebrew Formula 与 Cask 依赖清单 |
 
-`yazi/plugins/`、`yazi/flavors/`、`fish/completions/`、`fish/conf.d/`、`tmux/plugins/` 及部分 Fisher/fzf 生成的函数已在 `.gitignore` 中排除，需要由对应包管理器恢复；`scripts/privacy-*.sh` 是 privacy.sexy 生成的产物，同样不入库。
+`yazi/plugins/`、`yazi/flavors/`、`fish/completions/`、`fish/conf.d/`（本机的 `secrets.fish`、`local.fish` 放这里）、`tmux/plugins/` 及部分 Fisher/fzf 生成的函数已在 `.gitignore` 中排除，需要由对应包管理器恢复；`scripts/privacy-*.sh` 是 privacy.sexy 生成的产物，同样不入库。
 
 ## 🧰 技术栈
 
@@ -122,9 +123,9 @@ Yazi 的插件与风味不在仓库内，`restore.sh` 会在 `brew bundle` 之�
 | 多路复用 | tmux（前缀键 `Ctrl-A`）+ TPM | [tmux/](tmux/) |
 | 编辑器 | Neovim（AstroNvim v5，lazy.nvim 管理） | [nvim/](nvim/) |
 | 文件管理 | Yazi、bat | [yazi/](yazi/)、[bat/](bat/) |
-| 搜索 | ripgrep + fzf（`Ctrl-G` 实时搜索） | [fish/functions/](fish/functions/) |
-| 版本控制 | git + Delta | [git/](git/) |
-| 语言运行时 | Go、Node（npm/pnpm）、Python（uv） | [Brewfile](Brewfile) |
+| 搜索 | fd + ripgrep + fzf（`Ctrl-G` 实时搜索） | [fish/functions/](fish/functions/) |
+| 版本控制 | git + Delta + gh | [git/](git/) |
+| 语言运行时 | Go、Node（npm/pnpm）、Python（uv + asdf） | [Brewfile](Brewfile) |
 
 完整的软件清单都在 [Brewfile](Brewfile) 里，包含 Homebrew formula 与 Cask 应用。
 
@@ -135,11 +136,13 @@ flowchart TD
     A["git clone → ~/dotfiles"] --> B["bash scripts/restore.sh"]
     B --> C["准备：创建 ~/.config 与 ~/.hushlogin"]
     C --> D["软链接 12 个配置目录到 ~/.config"]
-    D --> E["brew bundle --file=~/dotfiles/Brewfile"]
-    E --> F["克隆 TPM 并 install_plugins"]
-    F --> G["写入 /etc/shells 并 chsh 切换 Fish"]
-    G --> I["引导 Fisher 并 fisher update"]
-    I --> Z["完成"]
+    D --> E["brew trust + brew bundle --file=~/dotfiles/Brewfile"]
+    E --> F["ya pkg install 恢复 Yazi 插件"]
+    F --> G["克隆 TPM 并 install_plugins"]
+    G --> H["创建 secrets.fish 模板（600）"]
+    H --> I["写入 /etc/shells 并 chsh 切换 Fish"]
+    I --> J["引导 Fisher 并 fisher update"]
+    J --> Z["完成"]
     style A fill:#4aae47,color:#fff
     style Z fill:#3d5a80,color:#fff
 ```
@@ -149,7 +152,10 @@ flowchart TD
 需要手动完成或授权的环节：
 
 - 写入 `/etc/shells` 与 `chsh` 需要 `sudo` 授权。
-- 首次使用需先配置 GitHub SSH 密钥。
+- 首次使用需在 GitHub 与 Gitee 添加公钥（`setup.sh` 会生成密钥并复制公钥到剪贴板）。
+- `~/.config/fish/conf.d/secrets.fish` 中的 API Key 需要手动填入或从安全备份恢复。
+- `gh auth login`、Magpie 的 provider 配置与 OpenCode / Codex 的账号登录不在 dotfiles 里，需要在新机重新配置。
+- Homebrew 安装脚本、Cask 下载 GitHub Releases 以及 Neovim 首次安装插件可能需要网络代理（或先开启 `HOMEBREW_MIRROR=1`）。
 
 ## 📂 配置怎么落到 `~/.config`
 
@@ -221,7 +227,7 @@ tmux 以前缀键 `Ctrl-A` 为主：`=` / `-` 水平/垂直分屏，`c` 新建�
 
 ## ✅ 本地校验
 
-CI 与本地共用同一套脚本，一条命令即可在提交前复现流水线。
+CI 与本地共用同一套脚本，提交前跑一下即可复现流水线。
 
 `bash scripts/ci-check.sh`（静态检查 + 一致性检查）：
 
@@ -235,7 +241,7 @@ CI 在 GitHub 托管的 arm64 macOS runner 上执行 `scripts/ci-check.sh` 与 `
 
 **不覆盖范围**：不真的执行 `scripts/setup.sh` 的 SSH、Homebrew 与软件安装流程，不做真实的端到端安装验证。
 
-**提交前自测**：改了 `restore.sh` 的清单或 `Brewfile` 之后，先跑 `bash scripts/ci-check.sh`。
+**提交前自测**：改了 `restore.sh` 的清单或 `Brewfile` 之后，先跑 `bash scripts/ci-check.sh` 和 `bash scripts/check-brewfile.sh`。
 
 ## 💡 设计取舍
 
