@@ -10,8 +10,8 @@ set -gx GOPROXY "https://goproxy.cn,direct"
 set -gx GOSUMDB "sum.golang.google.cn"
 
 # ── Homebrew
-# 默认使用官方源；需要国内镜像（例如未配置 Clash）时在 ~/.config/fish/conf.d/secrets.fish 设置：
-#   set -gx HOMEBREW_MIRROR 1
+# 默认使用官方源；需要国内镜像（例如未配置 Clash）时可临时 `HOMEBREW_MIRROR=1 bash scripts/restore.sh`，
+# 或在本机 fish 中设置：set -Ux HOMEBREW_MIRROR 1（也可写入 ~/.config/fish/conf.d/local.fish）
 if set -q HOMEBREW_MIRROR; and test "$HOMEBREW_MIRROR" = "1"
     set -gx HOMEBREW_API_DOMAIN    "https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles/api"
     set -gx HOMEBREW_BOTTLE_DOMAIN "https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles"
