@@ -20,18 +20,9 @@ return {
   {
     "rose-pine/neovim",
     name = "rose-pine",
-    opts = function()
-      if vim.g.neovide then
-        return {
-          disable_background = false,
-          disable_float_background = false,
-        }
-      else
-        return {
-          disable_background = true,
-          disable_float_background = true,
-        }
-      end
-    end,
+    opts = {
+      disable_background = true,
+      disable_float_background = true,
+    },
   },
 }
