@@ -43,7 +43,16 @@
 git clone git@github.com:fluxixix/dotfiles.git ~/dotfiles
 ```
 
-主路径是执行部署脚本：
+新机第一次可以从零跑 `setup.sh`（自动检查 CLT、安装 Homebrew、安装 Git、克隆 dotfiles、恢复配置）：
+
+```sh
+# GitHub 可直连时
+curl -fsSL https://raw.githubusercontent.com/fluxixix/dotfiles/main/scripts/setup.sh -o /tmp/setup.sh && bash /tmp/setup.sh
+# 无法直连 GitHub 时走镜像
+curl -fsSL https://gh-proxy.com/https://raw.githubusercontent.com/fluxixix/dotfiles/main/scripts/setup.sh -o /tmp/setup.sh && bash /tmp/setup.sh
+```
+
+已有仓库时主路径是执行部署脚本：
 
 ```sh
 bash ~/dotfiles/scripts/restore.sh

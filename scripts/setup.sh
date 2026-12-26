@@ -33,7 +33,7 @@ export GITHUB_PROXY HOMEBREW_API_DOMAIN HOMEBREW_BOTTLE_DOMAIN HOMEBREW_BREW_GIT
 
 github_ssh_ok() {
 	local out
-	out="$(ssh -o BatchMode=yes -o ConnectTimeout=8 -T git@github.com 2>&1 || true)"
+	out="$(ssh -o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=accept-new -T git@github.com 2>&1 || true)"
 	echo "$out" | grep -q "successfully authenticated"
 }
 
@@ -174,7 +174,11 @@ else
 		git clone git@github.com:fluxixix/dotfiles.git "$DOTFILES_DIR"
 	elif github_https_ok; then
 		info "使用 HTTPS 克隆 dotfiles..."
-		git clone https://github.com/fluxixix/dotfiles.git "$DOTFILES_DIR"
+		if ! git clone https://github.com/fluxixix/dotfiles.git "$DOTFILES_DIR" 2>/dev/null; then
+			rm -rf "$DOTFILES_DIR"
+			info "HTTPS 克隆失败，改用镜像克隆 dotfiles..."
+			git clone "${GITHUB_PROXY}https://github.com/fluxixix/dotfiles.git" "$DOTFILES_DIR"
+		fi
 	else
 		info "GitHub 直连不可用，使用镜像克隆 dotfiles..."
 		git clone "${GITHUB_PROXY}https://github.com/fluxixix/dotfiles.git" "$DOTFILES_DIR"
