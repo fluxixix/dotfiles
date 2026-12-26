@@ -10,10 +10,14 @@ set -gx GOPROXY "https://goproxy.cn,direct"
 set -gx GOSUMDB "sum.golang.google.cn"
 
 # ── Homebrew
-set -gx HOMEBREW_API_DOMAIN    "https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles/api"
-set -gx HOMEBREW_BOTTLE_DOMAIN "https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles"
-set -gx HOMEBREW_BREW_GIT_REMOTE "https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/brew.git"
-set -gx HOMEBREW_CORE_GIT_REMOTE "https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/homebrew-core.git"
+# 默认使用官方源；需要国内镜像（例如未配置 Clash）时在 ~/.config/fish/conf.d/secrets.fish 设置：
+#   set -gx HOMEBREW_MIRROR 1
+if set -q HOMEBREW_MIRROR; and test "$HOMEBREW_MIRROR" = "1"
+    set -gx HOMEBREW_API_DOMAIN    "https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles/api"
+    set -gx HOMEBREW_BOTTLE_DOMAIN "https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles"
+    set -gx HOMEBREW_BREW_GIT_REMOTE "https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/brew.git"
+    set -gx HOMEBREW_CORE_GIT_REMOTE "https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/homebrew-core.git"
+end
 set -gx HOMEBREW_NO_AUTO_UPDATE 1
 set -gx HOMEBREW_NO_ANALYTICS   1
 set -gx HOMEBREW_MAKE_JOBS      (sysctl -n hw.logicalcpu)
