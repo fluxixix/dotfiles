@@ -53,7 +53,7 @@ bash ~/dotfiles/scripts/restore.sh
 
 ```fish
 mkdir -p ~/.config
-for dir in bat btop fish ghostty git npm nvim starship tmux yazi
+for dir in bat btop fish ghostty git npm nvim pip starship tmux uv yazi
     ln -s ~/dotfiles/$dir ~/.config/$dir
 end
 ```
@@ -66,6 +66,7 @@ Yazi 的插件与风味不在仓库内，`restore.sh` 会在 `brew bundle` 之�
 
 - `scripts/setup.sh` 默认用清华 TUNA 镜像安装 Homebrew（`HOMEBREW_BREW_GIT_REMOTE` / `HOMEBREW_CORE_GIT_REMOTE` / `HOMEBREW_API_DOMAIN` / `HOMEBREW_BOTTLE_DOMAIN`），安装脚本优先直连 GitHub，不可用时自动回退到 `GITHUB_PROXY`（默认 `https://gh-proxy.com/`，可通过环境变量覆盖）
 - 无法直连 GitHub 时，克隆 dotfiles、TPM、Fisher 以及 Yazi 包会自动走 `GITHUB_PROXY`
+- 包管理镜像：npm / pnpm 使用 npmmirror（`npm/npmrc`）；pip 与 uv 使用清华 PyPI 镜像（`pip/pip.conf`、`uv/uv.toml`）；Go 使用 `GOPROXY=https://goproxy.cn,direct`、`GOSUMDB=sum.golang.google.cn`（`fish/config.fish`）
 - Homebrew Cask（如从 GitHub Releases 下载的 App）和 Neovim 首次启动安装插件仍可能需要 Clash；如果需要完全离线镜像可自行设置对应环境变量
 
 ## 📁 目录结构
@@ -77,11 +78,13 @@ Yazi 的插件与风味不在仓库内，`restore.sh` 会在 `brew bundle` 之�
 | [fish/](fish/) | `config.fish`（环境变量、PATH、缩写、fzf、代理）、`functions/`（`u`、`y`、`proxy`、`unproxy`、`ripgrep_search`）与 `themes/`（Rosé Pine 主题）；`fish_plugins` 为 Fisher 插件清单 |
 | [ghostty/](ghostty/) | Ghostty 终端配置（字体、主题、窗口、键位、剪贴板）与 `shaders/` 自定义光标着色器 |
 | [git/](git/) | 用户信息、Delta、同步策略与全局忽略（`config`、`ignore`、`themes.gitconfig`） |
-| [npm/](npm/) | npm 配置（`npmrc`，缓存路径） |
+| [npm/](npm/) | npm / pnpm 配置（`npmrc`，npmmirror 镜像与缓存路径） |
 | [nvim/](nvim/) | 基于 lazy.nvim 的 AstroNvim v5 配置（`init.lua`、`lua/`、`lazy-lock.json`） |
+| [pip/](pip/) | pip 配置（`pip.conf`，清华 PyPI 镜像） |
 | [scripts/](scripts/) | 部署与维护脚本（`restore.sh`、`setup.sh`、rime 更新脚本）；`privacy-*.sh` 由 privacy.sexy 生成，不入库 |
 | [starship/](starship/) | Starship 提示符及各模块符号（`starship.toml`） |
 | [tmux/](tmux/) | `tmux.conf`（前缀键、TPM 插件）与 `tmux.conf.local` |
+| [uv/](uv/) | uv 配置（`uv.toml`，清华 PyPI 镜像） |
 | [yazi/](yazi/) | 文件管理器配置（`init.lua`、`keymap.toml`、`theme.toml`、`yazi.toml`、`package.toml`） |
 | [Brewfile](Brewfile) | Homebrew Formula 与 Cask 依赖清单 |
 
@@ -109,7 +112,7 @@ Yazi 的插件与风味不在仓库内，`restore.sh` 会在 `brew bundle` 之�
 flowchart TD
     A["git clone → ~/dotfiles"] --> B["bash scripts/restore.sh"]
     B --> C["准备：创建 ~/.config 与 ~/.hushlogin"]
-    C --> D["软链接 10 个配置目录到 ~/.config"]
+    C --> D["软链接 12 个配置目录到 ~/.config"]
     D --> E["brew bundle --file=~/dotfiles/Brewfile"]
     E --> F["克隆 TPM 并 install_plugins"]
     F --> G["写入 /etc/shells 并 chsh 切换 Fish"]

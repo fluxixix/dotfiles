@@ -6,6 +6,8 @@ set -gx STARSHIP_CONFIG "$HOME/.config/starship/starship.toml"
 set -gx NPM_CONFIG_USERCONFIG ~/.config/npm/npmrc
 set -gx PNPM_HOME "$HOME/Library/pnpm"
 set -gx OMO_SEND_ANONYMOUS_TELEMETRY 0
+set -gx GOPROXY "https://goproxy.cn,direct"
+set -gx GOSUMDB "sum.golang.google.cn"
 
 # ── Homebrew
 set -gx HOMEBREW_API_DOMAIN    "https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles/api"
