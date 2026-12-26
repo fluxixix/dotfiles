@@ -213,14 +213,21 @@ section "Fisher"
 
 if ! fish -c "functions -q fisher" &>/dev/null; then
 	mkdir -p "$HOME/.local/share/fish/site-functions"
-	curl --fail --silent --show-error --location "$GITHUB_RAW_BASE/jorgebucaran/fisher/main/functions/fisher.fish" | fish 2>/dev/null
-	if fish -c "functions -q fisher" &>/dev/null; then
+	if curl --fail --silent --show-error --location "$GITHUB_RAW_BASE/jorgebucaran/fisher/main/functions/fisher.fish" |
+		fish -c 'source && fisher install jorgebucaran/fisher' &>/dev/null &&
+		fish -c "functions -q fisher" &>/dev/null; then
 		info "Fisher installed"
 	else
 		warn "Fisher installation failed, skipping plugin installation"
 	fi
 fi
 
-fish -c "functions -q fisher" &>/dev/null && fish -c "fisher update" && info "Fisher plugins installed"
+if fish -c "functions -q fisher" &>/dev/null; then
+	if fish -c "fisher update"; then
+		info "Fisher plugins installed"
+	else
+		warn "Fisher plugin update failed, run 'fisher update' manually"
+	fi
+fi
 
 echo -e "\n${GREEN}Dotfiles restored successfully!${NC}"
