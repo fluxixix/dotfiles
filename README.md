@@ -216,7 +216,9 @@ CI 与本地共用同一套脚本，一条命令即可在提交前复现流水�
 - 一致性检查：部署清单 ↔ 仓库实物 ↔ README 逐项一致、被忽略的文件未被重新跟踪、`Brewfile` 的 tap 无死条目且都带 `trusted: true`。
 - 仅报告、不阻断的项：`.gitignore` 中的死规则与失效软链接。
 
-CI 在 GitHub 托管的 arm64 macOS runner 上执行 `scripts/ci-check.sh`，触发时机是 push 到 `main`、PR 与手动触发。
+`bash scripts/check-brewfile.sh` 会校验 Brewfile 中所有 formula / cask 能否被 Homebrew 解析、是否来自官方源、是否有 arm64 bottle / 下载地址；加 `--fetch` 会额外执行 `brew fetch` 把所有 bottle 和 cask 安装包下载到缓存（不安装）来验证资源真实可下载，适合换机前检查网络与镜像是否可用。
+
+CI 在 GitHub 托管的 arm64 macOS runner 上执行 `scripts/ci-check.sh` 与 `scripts/check-brewfile.sh`（仅元数据校验，不下载），触发时机是 push 到 `main`、PR 与手动触发。
 
 **不覆盖范围**：不真的执行 `scripts/setup.sh` 的 SSH、Homebrew 与软件安装流程，不做真实的端到端安装验证。
 

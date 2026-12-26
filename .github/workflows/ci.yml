@@ -38,3 +38,6 @@ jobs:
 
       - name: 静态检查 + 仓库一致性检查
         run: bash scripts/ci-check.sh --all
+
+      - name: 校验 Brewfile 条目
+        run: bash scripts/check-brewfile.sh
