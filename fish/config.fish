@@ -107,9 +107,6 @@ if status is-interactive
         bind \cg ripgrep_search
     end
 
-    abbr -a po 'proxy'
-    abbr -a pf 'unproxy'
-
 end
 
 

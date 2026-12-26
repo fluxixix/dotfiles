@@ -197,7 +197,7 @@ flowchart LR
 | `ts` / `tls` / `tn` / `tk` / `ta` | `tmux source-file ~/.config/tmux/tmux.conf` / `tmux ls` / `tmux new -s` / `tmux kill-session -t` / `tmux attach` |
 | `trw` / `trs` | `tmux rename-window` / `tmux rename-session` |
 | `yau` / `yaa` / `yad` / `yal` | `ya pkg upgrade` / `ya pkg add` / `ya pkg delete` / `ya pkg list` |
-| `po` / `pf` | `proxy` / `unproxy`（Proxy On / Proxy oFf，设置/清除 Clash 代理环境变量） |
+| 函数 `px` | 切换 Clash 代理环境变量（未开启则调用 `proxy`，已开启则调用 `unproxy`；`proxy` / `unproxy` 仍可直接使用） |
 
 函数与按键：
 
