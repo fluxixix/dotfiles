@@ -104,7 +104,7 @@ Yazi 的插件与风味不在仓库内，`restore.sh` 会在 `brew bundle` 之�
 | [npm/](npm/) | npm / pnpm 配置（`npmrc`，npmmirror 镜像与缓存路径） |
 | [nvim/](nvim/) | 基于 lazy.nvim 的 AstroNvim v5 配置（`init.lua`、`lua/`、`lazy-lock.json`） |
 | [pip/](pip/) | pip 配置（`pip.conf`，清华 PyPI 镜像） |
-| [scripts/](scripts/) | 部署与校验脚本（`setup.sh`、`restore.sh`、`ci-check.sh`、`check-brewfile.sh`、rime 更新脚本）；`privacy-*.sh` 由 privacy.sexy 生成，不入库 |
+| [scripts/](scripts/) | 部署与校验脚本（`setup.sh`、`restore.sh`、`ci-check.sh`、`check-brewfile.sh`）；`privacy-*.sh` 由 privacy.sexy 生成，不入库 |
 | [starship/](starship/) | Starship 提示符及各模块符号（`starship.toml`） |
 | [tmux/](tmux/) | `tmux.conf`（前缀键、Catppuccin 状态栏、TPM 插件） |
 | [uv/](uv/) | uv 配置（`uv.toml`，清华 PyPI 镜像） |
