@@ -49,7 +49,7 @@ git clone git@github.com:fluxixix/dotfiles.git ~/dotfiles
 # GitHub 可直连时
 curl -fsSL https://raw.githubusercontent.com/fluxixix/dotfiles/main/scripts/setup.sh -o /tmp/setup.sh && bash /tmp/setup.sh
 # 无法直连 GitHub 时走镜像
-curl -fsSL https://gh-proxy.com/https://raw.githubusercontent.com/fluxixix/dotfiles/main/scripts/setup.sh -o /tmp/setup.sh && bash /tmp/setup.sh
+curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/fluxixix/dotfiles/main/scripts/setup.sh -o /tmp/setup.sh && bash /tmp/setup.sh
 ```
 
 已有仓库时主路径是执行部署脚本：
@@ -73,7 +73,7 @@ Yazi 的插件与风味不在仓库内，`restore.sh` 会在 `brew bundle` 之�
 
 国内网络 / 未配置 Clash 时：
 
-- `scripts/setup.sh` 默认用清华 TUNA 镜像安装 Homebrew（`HOMEBREW_BREW_GIT_REMOTE` / `HOMEBREW_CORE_GIT_REMOTE` / `HOMEBREW_API_DOMAIN` / `HOMEBREW_BOTTLE_DOMAIN`），安装脚本优先直连 GitHub，不可用时自动回退到 `GITHUB_PROXY`（默认 `https://gh-proxy.com/`，可通过环境变量覆盖）
+- `scripts/setup.sh` 默认用清华 TUNA 镜像安装 Homebrew（`HOMEBREW_BREW_GIT_REMOTE` / `HOMEBREW_CORE_GIT_REMOTE` / `HOMEBREW_API_DOMAIN` / `HOMEBREW_BOTTLE_DOMAIN`），安装脚本优先直连 GitHub，不可用时自动回退到 `GITHUB_PROXY`（默认 `https://ghproxy.net/`，可通过环境变量覆盖）
 - 无法直连 GitHub 时，克隆 dotfiles、TPM、Fisher 以及 Yazi 包会自动走 `GITHUB_PROXY`
 - 包管理镜像：npm / pnpm 使用 npmmirror（`npm/npmrc`）；pip 与 uv 使用清华 PyPI 镜像（`pip/pip.conf`、`uv/uv.toml`）；Go 使用 `GOPROXY=https://goproxy.cn,direct`、`GOSUMDB=sum.golang.google.cn`（`fish/config.fish`）
 - Homebrew Cask（如从 GitHub Releases 下载的 App）和 Neovim 首次启动安装插件仍可能需要 Clash；如果需要完全离线镜像可自行设置对应环境变量

@@ -24,7 +24,7 @@ trap 'die "Error on line $LINENO"' ERR
 # ──────────────────────────────────────────────────
 # Mirrors (国内网络 / 未配置 Clash 时使用)
 # ──────────────────────────────────────────────────
-GITHUB_PROXY="${GITHUB_PROXY:-https://gh-proxy.com/}"
+GITHUB_PROXY="${GITHUB_PROXY:-https://ghproxy.net/}"
 HOMEBREW_API_DOMAIN="${HOMEBREW_API_DOMAIN:-https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles/api}"
 HOMEBREW_BOTTLE_DOMAIN="${HOMEBREW_BOTTLE_DOMAIN:-https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles}"
 HOMEBREW_BREW_GIT_REMOTE="${HOMEBREW_BREW_GIT_REMOTE:-https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/brew.git}"
@@ -252,6 +252,7 @@ DOTFILES_DIR="$HOME/dotfiles"
 if [[ -d "$DOTFILES_DIR" ]]; then
 	info "Dotfiles already exist at $DOTFILES_DIR, skipping"
 else
+	CLONED_VIA_PROXY=0
 	if github_ssh_ok; then
 		git clone git@github.com:fluxixix/dotfiles.git "$DOTFILES_DIR"
 	elif github_https_ok; then
@@ -260,10 +261,16 @@ else
 			rm -rf "$DOTFILES_DIR"
 			info "HTTPS 克隆失败，改用镜像克隆 dotfiles..."
 			git clone "${GITHUB_PROXY}https://github.com/fluxixix/dotfiles.git" "$DOTFILES_DIR"
+			CLONED_VIA_PROXY=1
 		fi
 	else
 		info "GitHub 直连不可用，使用镜像克隆 dotfiles..."
 		git clone "${GITHUB_PROXY}https://github.com/fluxixix/dotfiles.git" "$DOTFILES_DIR"
+		CLONED_VIA_PROXY=1
+	fi
+	if [[ "$CLONED_VIA_PROXY" -eq 1 ]]; then
+		git -C "$DOTFILES_DIR" remote set-url origin git@github.com:fluxixix/dotfiles.git
+		info "已通过镜像克隆，origin 已设为 git@github.com:fluxixix/dotfiles.git（配置好 Clash/SSH 后可直接 pull/push）"
 	fi
 	info "Cloned dotfiles to $DOTFILES_DIR"
 fi

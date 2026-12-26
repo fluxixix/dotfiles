@@ -30,7 +30,7 @@ DOTFILES_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 CONFIG_DIR="$HOME/.config"
 
 # ── 国内镜像 / GitHub 代理（未配置 Clash 时使用）
-GITHUB_PROXY="${GITHUB_PROXY:-https://gh-proxy.com/}"
+GITHUB_PROXY="${GITHUB_PROXY:-https://ghproxy.net/}"
 HOMEBREW_API_DOMAIN="${HOMEBREW_API_DOMAIN:-https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles/api}"
 HOMEBREW_BOTTLE_DOMAIN="${HOMEBREW_BOTTLE_DOMAIN:-https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles}"
 HOMEBREW_BREW_GIT_REMOTE="${HOMEBREW_BREW_GIT_REMOTE:-https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/brew.git}"
