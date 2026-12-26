@@ -35,7 +35,7 @@
 
 前置条件：
 
-- 安装 Homebrew 与 Git，并配置好 GitHub SSH 访问（`scripts/setup.sh` 可代为生成密钥并写入 `~/.ssh/config`；首次使用需先在 GitHub 添加公钥）。
+- 安装 Homebrew 与 Git，并配置好 GitHub / Gitee SSH 访问（`scripts/setup.sh` 可代为生成密钥并写入 `~/.ssh/config`；首次使用需先在 GitHub 与 Gitee 添加公钥）。
 
 克隆到 `~/dotfiles`——建议就用这个路径，`scripts/setup.sh` 固定按 `$HOME/dotfiles` 克隆并调用其中的 `restore.sh`：
 

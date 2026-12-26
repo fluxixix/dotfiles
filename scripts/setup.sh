@@ -41,6 +41,16 @@ github_https_ok() {
 	curl -fsSI --max-time 8 https://github.com >/dev/null 2>&1
 }
 
+gitee_ssh_ok() {
+	local out
+	out="$(ssh -o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=accept-new -T git@gitee.com 2>&1 | sed -E $'s/\x1b\\[[0-9;]*[A-Za-z]//g' || true)"
+	echo "$out" | grep -q "successfully authenticated"
+}
+
+gitee_https_ok() {
+	curl -fsSI --max-time 8 https://gitee.com >/dev/null 2>&1
+}
+
 # ──────────────────────────────────────────────────
 # Xcode Command Line Tools
 # ──────────────────────────────────────────────────
@@ -124,9 +134,73 @@ else
 
 	# Test connection
 	if github_ssh_ok; then
-		info "SSH 连接成功！"
+		info "GitHub SSH 连接成功！"
 	else
-		warn "SSH 仍未配置成功，继续使用 HTTPS 克隆（之后再配置 SSH 即可）"
+		warn "GitHub SSH 仍未配置成功，继续使用 HTTPS 克隆（之后再配置 SSH 即可）"
+	fi
+fi
+
+# ── Gitee SSH ──
+if gitee_ssh_ok; then
+	info "Gitee SSH 连接已配置且正常，跳过 Gitee 设置"
+elif ! gitee_https_ok; then
+	warn "当前无法访问 Gitee，跳过 Gitee SSH 设置"
+else
+	warn "Gitee SSH 尚未配置，开始设置..."
+
+	GITEE_KEY="$HOME/.ssh/gitee"
+	if [[ -f "$GITEE_KEY" ]]; then
+		info "Gitee SSH key already exists ($GITEE_KEY), skipping generation"
+	elif [[ -f "$HOME/.ssh/gitee_sync_key" ]]; then
+		GITEE_KEY="$HOME/.ssh/gitee_sync_key"
+		info "Using existing Gitee SSH key ($GITEE_KEY)"
+	elif [[ -f "$HOME/.ssh/gitee_id_ed25519" ]]; then
+		GITEE_KEY="$HOME/.ssh/gitee_id_ed25519"
+		info "Using existing Gitee SSH key ($GITEE_KEY)"
+	else
+		mkdir -p "$HOME/.ssh"
+		chmod 700 "$HOME/.ssh"
+		ssh-keygen -t ed25519 -C "944292511@qq.com" -f "$GITEE_KEY"
+		info "Gitee SSH key generated ($GITEE_KEY)"
+	fi
+
+	eval "$(ssh-agent -s)" >/dev/null
+	ssh-add --apple-use-keychain "$GITEE_KEY"
+	info "Gitee key added to ssh-agent"
+
+	SSH_CONFIG="$HOME/.ssh/config"
+	KEY_FILE="~/.ssh/$(basename "$GITEE_KEY")"
+	BLOCK="Host gitee.com
+  HostName gitee.com
+  User git
+  AddKeysToAgent yes
+  UseKeychain yes
+  IdentitiesOnly yes
+  IdentityFile $KEY_FILE"
+
+	touch "$SSH_CONFIG"
+
+	if grep -q "Host gitee.com" "$SSH_CONFIG"; then
+		info "Gitee config already exists in ~/.ssh/config, skipping"
+	else
+		echo "" >>"$SSH_CONFIG"
+		echo "$BLOCK" >>"$SSH_CONFIG"
+		info "Gitee config written to ~/.ssh/config"
+	fi
+
+	pbcopy <"$GITEE_KEY.pub"
+	info "Gitee public key copied to clipboard"
+
+	echo ""
+	open "https://gitee.com/profile/sshkeys"
+	echo -e "${YELLOW}已在浏览器中打开 Gitee SSH 公钥页面${NC}"
+	echo -e "${YELLOW}登录 Gitee 账号 xcrayon，粘贴公钥保存后回到此处按回车继续...${NC}"
+	read -r || true
+
+	if gitee_ssh_ok; then
+		info "Gitee SSH 连接成功！"
+	else
+		warn "Gitee SSH 仍未配置成功，可稍后手动检查 ~/.ssh/config 与 Gitee 公钥"
 	fi
 fi
 # ──────────────────────────────────────────────────
