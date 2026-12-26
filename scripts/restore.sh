@@ -29,6 +29,27 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 DOTFILES_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 CONFIG_DIR="$HOME/.config"
 
+# ── 国内镜像 / GitHub 代理（未配置 Clash 时使用）
+GITHUB_PROXY="${GITHUB_PROXY:-https://gh-proxy.com/}"
+HOMEBREW_API_DOMAIN="${HOMEBREW_API_DOMAIN:-https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles/api}"
+HOMEBREW_BOTTLE_DOMAIN="${HOMEBREW_BOTTLE_DOMAIN:-https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles}"
+HOMEBREW_BREW_GIT_REMOTE="${HOMEBREW_BREW_GIT_REMOTE:-https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/brew.git}"
+HOMEBREW_CORE_GIT_REMOTE="${HOMEBREW_CORE_GIT_REMOTE:-https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/homebrew-core.git}"
+export GITHUB_PROXY HOMEBREW_API_DOMAIN HOMEBREW_BOTTLE_DOMAIN HOMEBREW_BREW_GIT_REMOTE HOMEBREW_CORE_GIT_REMOTE
+
+GITHUB_CLONE_BASE="https://github.com"
+GITHUB_RAW_BASE="https://raw.githubusercontent.com"
+if ! curl -fsSI --max-time 8 https://github.com >/dev/null 2>&1; then
+	warn "GitHub 直连不可用，改用镜像: $GITHUB_PROXY"
+	GITHUB_CLONE_BASE="${GITHUB_PROXY}https://github.com"
+	GITHUB_RAW_BASE="${GITHUB_PROXY}https://raw.githubusercontent.com"
+	if [[ -z "${GIT_CONFIG_COUNT:-}" ]]; then
+		export GIT_CONFIG_COUNT=1
+		export GIT_CONFIG_KEY_0="url.${GITHUB_PROXY}https://github.com/.insteadOf"
+		export GIT_CONFIG_VALUE_0="https://github.com/"
+	fi
+fi
+
 info "Dotfiles: $DOTFILES_DIR"
 info "Config:   $CONFIG_DIR"
 
@@ -128,7 +149,7 @@ TPM_DIR="$HOME/.config/tmux/plugins/tpm"
 if [[ -d "$TPM_DIR" ]]; then
 	info "TPM already installed, skipping"
 else
-	git clone https://github.com/tmux-plugins/tpm "$TPM_DIR"
+	git clone "$GITHUB_CLONE_BASE/tmux-plugins/tpm" "$TPM_DIR"
 	info "TPM installed"
 fi
 
@@ -177,7 +198,7 @@ section "Fisher"
 
 if ! fish -c "functions -q fisher" &>/dev/null; then
 	mkdir -p "$HOME/.local/share/fish/site-functions"
-	curl --fail --silent --show-error --location https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | fish 2>/dev/null
+	curl --fail --silent --show-error --location "$GITHUB_RAW_BASE/jorgebucaran/fisher/main/functions/fisher.fish" | fish 2>/dev/null
 	if fish -c "functions -q fisher" &>/dev/null; then
 		info "Fisher installed"
 	else

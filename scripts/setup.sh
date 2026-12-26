@@ -20,15 +20,49 @@ die() {
 }
 
 trap 'die "Error on line $LINENO"' ERR
+
+# ──────────────────────────────────────────────────
+# Mirrors (国内网络 / 未配置 Clash 时使用)
+# ──────────────────────────────────────────────────
+GITHUB_PROXY="${GITHUB_PROXY:-https://gh-proxy.com/}"
+HOMEBREW_API_DOMAIN="${HOMEBREW_API_DOMAIN:-https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles/api}"
+HOMEBREW_BOTTLE_DOMAIN="${HOMEBREW_BOTTLE_DOMAIN:-https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles}"
+HOMEBREW_BREW_GIT_REMOTE="${HOMEBREW_BREW_GIT_REMOTE:-https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/brew.git}"
+HOMEBREW_CORE_GIT_REMOTE="${HOMEBREW_CORE_GIT_REMOTE:-https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/homebrew-core.git}"
+export GITHUB_PROXY HOMEBREW_API_DOMAIN HOMEBREW_BOTTLE_DOMAIN HOMEBREW_BREW_GIT_REMOTE HOMEBREW_CORE_GIT_REMOTE
+
+github_ssh_ok() {
+	local out
+	out="$(ssh -o BatchMode=yes -o ConnectTimeout=8 -T git@github.com 2>&1 || true)"
+	echo "$out" | grep -q "successfully authenticated"
+}
+
+github_https_ok() {
+	curl -fsSI --max-time 8 https://github.com >/dev/null 2>&1
+}
+
+# ──────────────────────────────────────────────────
+# Xcode Command Line Tools
+# ──────────────────────────────────────────────────
+section "Xcode Command Line Tools"
+
+if xcode-select -p &>/dev/null; then
+	info "Xcode Command Line Tools 已安装"
+else
+	warn "未检测到 Xcode Command Line Tools，正在触发安装..."
+	xcode-select --install || true
+	die "请在弹出的窗口完成 Command Line Tools 安装后重新运行本脚本"
+fi
+
 # ──────────────────────────────────────────────────
 # SSH
 # ──────────────────────────────────────────────────
 section "SSH"
 
-SSH_OUTPUT=$(ssh -T git@github.com 2>&1 || true)
-
-if echo "$SSH_OUTPUT" | grep -q "successfully authenticated"; then
+if github_ssh_ok; then
 	info "GitHub SSH 连接已配置且正常，跳过 SSH 设置"
+elif ! github_https_ok; then
+	warn "当前无法直连 GitHub（可能未配置 Clash），跳过 SSH 设置；克隆 dotfiles 将使用 GitHub 镜像"
 else
 	warn "GitHub SSH 尚未配置，开始设置..."
 
@@ -81,12 +115,10 @@ else
 	read -r || true
 
 	# Test connection
-	SSH_OUTPUT=$(ssh -T git@github.com 2>&1 || true)
-
-	if echo "$SSH_OUTPUT" | grep -q "successfully authenticated"; then
+	if github_ssh_ok; then
 		info "SSH 连接成功！"
 	else
-		die "SSH 连接失败：$SSH_OUTPUT"
+		warn "SSH 仍未配置成功，继续使用 HTTPS 克隆（之后再配置 SSH 即可）"
 	fi
 fi
 # ──────────────────────────────────────────────────
@@ -97,8 +129,15 @@ section "Homebrew"
 if command -v brew &>/dev/null; then
 	info "Homebrew already installed, skipping"
 else
-	info "Installing Homebrew..."
-	/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+	info "Installing Homebrew（使用清华 TUNA 镜像）..."
+	INSTALL_SH="$(mktemp)"
+	BREW_INSTALL_URL="https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh"
+	if ! curl -fsSL --max-time 30 "$BREW_INSTALL_URL" -o "$INSTALL_SH"; then
+		info "GitHub 直连不可用，改用镜像下载安装脚本"
+		curl -fsSL --max-time 30 "${GITHUB_PROXY}${BREW_INSTALL_URL}" -o "$INSTALL_SH"
+	fi
+	/bin/bash "$INSTALL_SH"
+	rm -f "$INSTALL_SH"
 
 	if [[ -f /opt/homebrew/bin/brew ]]; then
 		eval "$(/opt/homebrew/bin/brew shellenv)"
@@ -131,7 +170,15 @@ DOTFILES_DIR="$HOME/dotfiles"
 if [[ -d "$DOTFILES_DIR" ]]; then
 	info "Dotfiles already exist at $DOTFILES_DIR, skipping"
 else
-	git clone git@github.com:fluxixix/dotfiles.git "$DOTFILES_DIR"
+	if github_ssh_ok; then
+		git clone git@github.com:fluxixix/dotfiles.git "$DOTFILES_DIR"
+	elif github_https_ok; then
+		info "使用 HTTPS 克隆 dotfiles..."
+		git clone https://github.com/fluxixix/dotfiles.git "$DOTFILES_DIR"
+	else
+		info "GitHub 直连不可用，使用镜像克隆 dotfiles..."
+		git clone "${GITHUB_PROXY}https://github.com/fluxixix/dotfiles.git" "$DOTFILES_DIR"
+	fi
 	info "Cloned dotfiles to $DOTFILES_DIR"
 fi
 # ──────────────────────────────────────────────────
