@@ -109,8 +109,4 @@ if status is-interactive
 end
 
 
-# bun
-set --export BUN_INSTALL "$HOME/.bun"
-set --export PATH $BUN_INSTALL/bin $PATH
-
 # Secrets (API keys etc.) live in ~/.config/fish/conf.d/secrets.fish (gitignored)
