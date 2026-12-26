@@ -97,7 +97,7 @@ link_file() {
 # ──────────────────────────────────────────────────
 section "Config dirs"
 
-for dir in aerospace bat btop eza fish ghostty git go-musicfox lazygit npm nvim starship tmux yazi; do
+for dir in bat btop fish ghostty git npm nvim starship tmux yazi; do
 	link_dir "$DOTFILES_DIR/$dir" "$CONFIG_DIR/$dir" || true
 done
 # ──────────────────────────────────────────────────
@@ -144,23 +144,6 @@ else
 		info "Default shell set to $FISH_PATH"
 	fi
 fi
-# ──────────────────────────────────────────────────
-# Global npm packages
-# ──────────────────────────────────────────────────
-section "Global npm packages"
-
-if ! command -v npm &>/dev/null; then
-	warn "npm not found in PATH, skipping global npm installs"
-else
-	if npm list -g @google/gemini-cli --depth=0 &>/dev/null; then
-		info "@google/gemini-cli is already installed, skipping"
-	else
-		# npm 12+ blocks native build scripts by default; allow node-pty so Gemini CLI's shell tool works
-		npm install -g @google/gemini-cli --allow-scripts=node-pty,@github/keytar
-		info "Installed @google/gemini-cli"
-	fi
-fi
-
 # ──────────────────────────────────────────────────
 # Fisher (Fish plugin manager)
 # ──────────────────────────────────────────────────

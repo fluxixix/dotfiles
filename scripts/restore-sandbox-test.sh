@@ -37,9 +37,9 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 DOTFILES_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 RESTORE="$DOTFILES_DIR/scripts/restore.sh"
 
-# 与 restore.sh 第 100 行的清单保持一致（14 项）
-LINK_DIRS=(aerospace bat btop eza fish ghostty git go-musicfox lazygit npm nvim starship tmux yazi)
-# 用于「拒绝覆盖」用例：除 yazi 外的 13 项
+# 与 restore.sh 第 100 行的清单保持一致（10 项）
+LINK_DIRS=(bat btop fish ghostty git npm nvim starship tmux yazi)
+# 用于「拒绝覆盖」用例：除 yazi 外的 9 项
 OTHER_DIRS=()
 for _d in "${LINK_DIRS[@]}"; do
 	if [[ "$_d" == "yazi" ]]; then

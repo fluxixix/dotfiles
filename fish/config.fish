@@ -19,19 +19,11 @@ set -gx HOMEBREW_MAKE_JOBS      (sysctl -n hw.logicalcpu)
 # ── PATH
 fish_add_path "$HOME/.asdf/shims" # asdf
 fish_add_path "$HOME/.local/bin"
-fish_add_path -g "$HOME/Library/Application Support/JetBrains/Toolbox/scripts"
-fish_add_path "$HOME/.antigravity/antigravity/bin"
 fish_add_path -g "$PNPM_HOME/bin"
-fish_add_path "$HOME/.strix/bin" # strix
 
 # ── Homebrew Shell Environment
 if test -x /opt/homebrew/bin/brew
     /opt/homebrew/bin/brew shellenv | source
-end
-
-# Happier: point the Codex CLI at the installed executable
-if command -q codex
-    set -gx HAPPIER_CODEX_PATH (command -v codex)
 end
 
 # ── Interactive
@@ -40,11 +32,6 @@ if status is-interactive
     # OrbStack
     if test -f ~/.orbstack/shell/init.fish
         source ~/.orbstack/shell/init.fish 2>/dev/null
-    end
-
-    # zoxide
-    if type -q zoxide
-        zoxide init fish --cmd cd | source
     end
 
     # Starship
@@ -60,8 +47,6 @@ if status is-interactive
     abbr -a c   'clear'
     abbr -a s   'exec fish'
     abbr -a v   'nvim'
-    abbr -a lg  'lazygit'
-    abbr -a mf  'musicfox'
     abbr -a py  'python'
     abbr -a ip  'ipconfig getifaddr en0'
     abbr -a copy 'pbcopy'
@@ -98,10 +83,6 @@ if status is-interactive
     abbr -a yad 'ya pkg delete'
     abbr -a yal 'ya pkg list'
 
-    # Eza
-    abbr -a el 'eza --long --header --icons --git --all'
-    abbr -a et 'eza --tree --level=2 --long --header --icons --git'
-
     # ── FZF
     set -gx FZF_DEFAULT_OPTS "\
     --height 75% \
@@ -110,7 +91,7 @@ if status is-interactive
     --info=inline"
 
     set -g fzf_fd_opts           --hidden --follow --exclude .git
-    set -g fzf_preview_dir_cmd   eza --all --color=always --icons --git --tree --level=2
+    set -g fzf_preview_dir_cmd   ls -la
     set -g fzf_preview_file_cmd  bat --style=numbers --color=always --line-range :500
     set -g fzf_diff_highlighter  delta --paging=never --features="mellow-barbet" --syntax-theme="Catppuccin Mocha"
     set -g fzf_history_time_format %d-%m-%y
@@ -130,7 +111,4 @@ end
 set --export BUN_INSTALL "$HOME/.bun"
 set --export PATH $BUN_INSTALL/bin $PATH
 
-# fuck
-if command -q thefuck
-    thefuck --alias | source
-end
+# Secrets (API keys etc.) live in ~/.config/fish/conf.d/secrets.fish (gitignored)

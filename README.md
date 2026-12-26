@@ -53,7 +53,7 @@ bash ~/dotfiles/scripts/restore.sh
 
 ```fish
 mkdir -p ~/.config
-for dir in aerospace bat btop eza fish ghostty git go-musicfox lazygit npm nvim starship tmux yazi
+for dir in bat btop fish ghostty git npm nvim starship tmux yazi
     ln -s ~/dotfiles/$dir ~/.config/$dir
 end
 ```
@@ -64,28 +64,24 @@ Yazi 的插件与风味不在仓库内，需要单独恢复：
 ya pkg install
 ```
 
-Gemini CLI 由 `restore.sh` 通过 npm 全局安装；换机后需手动在 `~/.gemini/.env` 写入 Google AI Studio 的 `GEMINI_API_KEY`（权限 `600`，不入库），Fish 的 `gemini` 函数会自动加载该文件并带上 Clash 代理（`NODE_USE_ENV_PROXY=1`）。
+敏感变量（如 API Key）放在 `~/.config/fish/conf.d/secrets.fish`（权限 `600`，已被 `.gitignore` 忽略，Fish 自动加载），仓库只保留 `fish/secrets.example.fish` 模板。
 
 ## 📁 目录结构
 
 | 目录 / 文件 | 内容 |
 | --- | --- |
-| [aerospace/](aerospace/) | AeroSpace 平铺窗口管理器配置（`aerospace.toml`，含启动时调起 borders、默认布局与归一化行为） |
 | [bat/](bat/) | bat 主题（`themes/Catppuccin Mocha.tmTheme`）与默认 `--theme` 配置 |
 | [btop/](btop/) | btop 资源监视器配置（`btop.conf`，greyscale 主题、`vim_keys`、预设布局） |
-| [eza/](eza/) | eza 的文件类型与权限配色（`theme.yml`） |
-| [fish/](fish/) | `config.fish`（环境变量、PATH、缩写、fzf、代理）、`functions/`（`u`、`y`、`proxy`、`unproxy`、`gemini`、`ripgrep_search`）与 `themes/`（Rosé Pine 主题）；`fish_plugins` 为 Fisher 插件清单 |
+| [fish/](fish/) | `config.fish`（环境变量、PATH、缩写、fzf、代理）、`functions/`（`u`、`y`、`proxy`、`unproxy`、`ripgrep_search`）与 `themes/`（Rosé Pine 主题）；`fish_plugins` 为 Fisher 插件清单 |
 | [ghostty/](ghostty/) | Ghostty 终端配置（字体、主题、窗口、键位、剪贴板）与 `shaders/` 自定义光标着色器 |
 | [git/](git/) | 用户信息、Delta、同步策略与全局忽略（`config`、`ignore`、`themes.gitconfig`） |
-| [go-musicfox/](go-musicfox/) | go-musicfox 配置（`config.toml`） |
-| [lazygit/](lazygit/) | lazygit 配置（`config.yml`，Delta pager 与主题色） |
 | [npm/](npm/) | npm 配置（`npmrc`，缓存路径） |
 | [nvim/](nvim/) | 基于 lazy.nvim 的 AstroNvim v5 配置（`init.lua`、`lua/`、`lazy-lock.json`） |
 | [scripts/](scripts/) | 部署与维护脚本（`restore.sh`、`setup.sh`、rime 更新脚本）；`privacy-*.sh` 由 privacy.sexy 生成，不入库 |
 | [starship/](starship/) | Starship 提示符及各模块符号（`starship.toml`） |
 | [tmux/](tmux/) | `tmux.conf`（前缀键、TPM 插件）与 `tmux.conf.local` |
 | [yazi/](yazi/) | 文件管理器配置（`init.lua`、`keymap.toml`、`theme.toml`、`yazi.toml`、`package.toml`） |
-| [Brewfile](Brewfile) | Homebrew、Cask、VS Code、uv 依赖清单 |
+| [Brewfile](Brewfile) | Homebrew Formula 与 Cask 依赖清单 |
 
 `yazi/plugins/`、`yazi/flavors/`、`fish/completions/`、`fish/conf.d/`、`tmux/plugins/` 及部分 Fisher/fzf 生成的函数已在 `.gitignore` 中排除，需要由对应包管理器恢复；`scripts/privacy-*.sh` 是 privacy.sexy 生成的产物，同样不入库。
 
@@ -98,13 +94,12 @@ Gemini CLI 由 `restore.sh` 通过 npm 全局安装；换机后需手动在 `~/.
 | 提示符 | Starship | [starship/](starship/) |
 | 多路复用 | tmux（前缀键 `Ctrl-A`）+ TPM | [tmux/](tmux/) |
 | 编辑器 | Neovim（AstroNvim v5，lazy.nvim 管理） | [nvim/](nvim/) |
-| 文件管理 | Yazi、eza、bat | [yazi/](yazi/)、[eza/](eza/)、[bat/](bat/) |
+| 文件管理 | Yazi、bat | [yazi/](yazi/)、[bat/](bat/) |
 | 搜索 | ripgrep + fzf（`Ctrl-G` 实时搜索） | [fish/functions/](fish/functions/) |
-| 窗口管理 | AeroSpace + borders | [aerospace/](aerospace/) |
 | 版本控制 | git + Delta | [git/](git/) |
 | 语言运行时 | Go、Node（npm/pnpm）、Python（uv） | [Brewfile](Brewfile) |
 
-完整的软件清单都在 [Brewfile](Brewfile) 里，包含 Homebrew formula、Cask 应用、VS Code 扩展与 uv 工具。
+完整的软件清单都在 [Brewfile](Brewfile) 里，包含 Homebrew formula 与 Cask 应用。
 
 ## 🔗 部署流程
 
@@ -112,12 +107,11 @@ Gemini CLI 由 `restore.sh` 通过 npm 全局安装；换机后需手动在 `~/.
 flowchart TD
     A["git clone → ~/dotfiles"] --> B["bash scripts/restore.sh"]
     B --> C["准备：创建 ~/.config 与 ~/.hushlogin"]
-    C --> D["软链接 14 个配置目录到 ~/.config"]
+    C --> D["软链接 10 个配置目录到 ~/.config"]
     D --> E["brew bundle --file=~/dotfiles/Brewfile"]
     E --> F["克隆 TPM 并 install_plugins"]
     F --> G["写入 /etc/shells 并 chsh 切换 Fish"]
-    G --> N["npm install -g @google/gemini-cli"]
-    N --> I["引导 Fisher 并 fisher update"]
+    G --> I["引导 Fisher 并 fisher update"]
     I --> Z["完成"]
     style A fill:#4aae47,color:#fff
     style Z fill:#3d5a80,color:#fff
@@ -154,8 +148,6 @@ flowchart LR
 | `c` | `clear` |
 | `s` | `exec fish` |
 | `v` | `nvim` |
-| `lg` | `lazygit` |
-| `mf` | `musicfox` |
 | `py` | `python` |
 | `ip` | `ipconfig getifaddr en0` |
 | `copy` | `pbcopy` |
@@ -172,8 +164,6 @@ flowchart LR
 | `ts` / `tls` / `tn` / `tk` / `ta` | `tmux source-file ~/.config/tmux/tmux.conf` / `tmux ls` / `tmux new -s` / `tmux kill-session -t` / `tmux attach` |
 | `trw` / `trs` | `tmux rename-window` / `tmux rename-session` |
 | `yau` / `yaa` / `yad` / `yal` | `ya pkg upgrade` / `ya pkg add` / `ya pkg delete` / `ya pkg list` |
-| `el` | `eza --long --header --icons --git --all` |
-| `et` | `eza --tree --level=2 --long --header --icons --git` |
 | `pon` / `poff` | `proxy` / `unproxy`（设置/清除 Clash 代理环境变量） |
 
 函数与按键：
