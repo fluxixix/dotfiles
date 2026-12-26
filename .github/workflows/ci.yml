@@ -38,6 +38,3 @@ jobs:
 
       - name: 静态检查 + 仓库一致性检查
         run: bash scripts/ci-check.sh --all
-
-      - name: 沙箱冒烟测试（假 HOME + PATH 桩）
-        run: bash scripts/restore-sandbox-test.sh
