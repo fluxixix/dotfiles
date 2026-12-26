@@ -66,14 +66,21 @@ elif ! github_https_ok; then
 else
 	warn "GitHub SSH 尚未配置，开始设置..."
 
-	# Generate key
-	if [[ -f "$HOME/.ssh/github_id_ed25519" ]]; then
-		info "SSH key already exists, skipping generation"
+	# Generate key (short filename; still ed25519)
+	GITHUB_KEY="$HOME/.ssh/github"
+	if [[ -f "$GITHUB_KEY" ]]; then
+		info "SSH key already exists ($GITHUB_KEY), skipping generation"
+	elif [[ -f "$HOME/.ssh/github_id_ed25519" ]]; then
+		GITHUB_KEY="$HOME/.ssh/github_id_ed25519"
+		info "Using existing SSH key ($GITHUB_KEY)"
+	elif [[ -f "$HOME/.ssh/github_id_rsa" ]]; then
+		GITHUB_KEY="$HOME/.ssh/github_id_rsa"
+		info "Using existing SSH key ($GITHUB_KEY)"
 	else
 		mkdir -p "$HOME/.ssh"
 		chmod 700 "$HOME/.ssh"
-		ssh-keygen -t ed25519 -C "944292511@qq.com" -f "$HOME/.ssh/github_id_ed25519"
-		info "SSH key generated"
+		ssh-keygen -t ed25519 -C "944292511@qq.com" -f "$GITHUB_KEY"
+		info "SSH key generated ($GITHUB_KEY)"
 	fi
 
 	# Start ssh-agent
@@ -81,18 +88,19 @@ else
 	info "ssh-agent started"
 
 	# Add key to ssh-agent
-	ssh-add --apple-use-keychain "$HOME/.ssh/github_id_ed25519"
+	ssh-add --apple-use-keychain "$GITHUB_KEY"
 	info "Key added to ssh-agent"
 
 	# Configure ~/.ssh/config
 	SSH_CONFIG="$HOME/.ssh/config"
+	KEY_FILE="~/.ssh/$(basename "$GITHUB_KEY")"
 	BLOCK="Host github.com
   HostName ssh.github.com
   Port 443
   AddKeysToAgent yes
   UseKeychain yes
   IdentitiesOnly yes
-  IdentityFile ~/.ssh/github_id_ed25519"
+  IdentityFile $KEY_FILE"
 
 	touch "$SSH_CONFIG"
 
@@ -105,7 +113,7 @@ else
 	fi
 
 	# Copy public key and wait for user
-	pbcopy <"$HOME/.ssh/github_id_ed25519.pub"
+	pbcopy <"$GITHUB_KEY.pub"
 	info "Public key copied to clipboard"
 
 	echo ""
