@@ -127,6 +127,18 @@ done
 section "Brew bundle"
 
 setup_homebrew_env || die "Homebrew not found. Install Homebrew first."
+# Homebrew 7+: 先信任 Brewfile 里的第三方 tap，避免 brew bundle 要求手动 brew trust
+if brew trust --help >/dev/null 2>&1; then
+	section "Brew trust"
+	while IFS= read -r tap; do
+		[[ -n "$tap" ]] || continue
+		if brew trust --tap "$tap" >/dev/null 2>&1; then
+			info "Trusted tap: $tap"
+		else
+			warn "Could not trust tap: $tap"
+		fi
+	done < <(grep -E '^tap "' "$DOTFILES_DIR/Brewfile" | sed -E 's/^tap "([^"]+)".*/\1/')
+fi
 brew bundle --file="$DOTFILES_DIR/Brewfile"
 # ──────────────────────────────────────────────────
 # Yazi plugins & flavors

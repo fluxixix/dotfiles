@@ -1,3 +1,4 @@
+# 非官方 tap 需要 trusted: true；Homebrew 7+ 会据此自动信任，否则要先 brew trust --tap
 tap "oven-sh/bun", trusted: true
 tap "tw93/tap", trusted: true
 

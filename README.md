@@ -230,6 +230,6 @@ CI 在 GitHub 托管的 arm64 macOS runner 上执行 `scripts/ci-check.sh`，触
 
 **`u` 失败不中断。** 每个步骤独立执行、分别计数，最后统一汇总 `✓` / `✗`，避免某一步网络超时就让整轮更新白跑。
 
-**`Brewfile` 由手工维护。** `u` 不再自动生成它，新增或移除依赖需要手动编辑，并为非官方 tap 保留 `trusted: true`。
+**`Brewfile` 由手工维护。** `u` 不再自动生成它，新增或移除依赖需要手动编辑，并为非官方 tap 保留 `trusted: true`。`restore.sh` 在 Homebrew 7+ 上还会先对 Brewfile 中声明的 tap 执行 `brew trust --tap`，避免 `brew bundle` 中途要求手动确认信任；以后新增第三方 cask/formula 时，在对应行加 `trusted: true` 或手动 `brew trust --cask/--formula <name>`。
 
 **配置按功能分组。** 文件内标题沿用 `# ── 类别 ──` 的注释样式（见 `fish/config.fish`、`fish/functions/u.fish`）。
