@@ -140,7 +140,7 @@ if brew trust --help >/dev/null 2>&1; then
 		else
 			warn "Could not trust tap: $tap"
 		fi
-	done < <(grep -E '^tap "' "$DOTFILES_DIR/Brewfile" | sed -E 's/^tap "([^"]+)".*/\1/')
+	done < <(grep -E '^tap "' "$DOTFILES_DIR/Brewfile" | sed -E 's/^tap "([^"]+)".*/\1/' || true)
 fi
 brew bundle --file="$DOTFILES_DIR/Brewfile"
 # ──────────────────────────────────────────────────
