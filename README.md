@@ -29,6 +29,7 @@
 - [快捷键总览](#️-快捷键总览)
 - [额度提醒](#-额度提醒)
 - [用量统计](#-用量统计)
+- [终端代理](#-终端代理)
 - [更新与维护](#-更新与维护)
 - [本地校验](#-本地校验)
 - [设计取舍](#-设计取舍)
@@ -64,7 +65,7 @@ bash ~/dotfiles/scripts/restore.sh
 
 ```fish
 mkdir -p ~/.config
-for dir in bat btop fish ghostty git kaku npm nvim pip starship tmux uv yazi
+for dir in bat btop fish ghostty git kaku mihomo npm nvim pip starship tmux uv yazi
     ln -s ~/dotfiles/$dir ~/.config/$dir
 end
 ```
@@ -106,6 +107,7 @@ Homebrew 的 `magpie` Cask 只安装 `/Applications/magpie.app`，不提供命�
 | [ghostty/](ghostty/) | Ghostty 终端配置（字体、主题、窗口、键位、剪贴板）与 `shaders/` 自定义光标着色器 |
 | [git/](git/) | 用户信息、Delta（含内联 `mellow-barbet` 主题）、同步策略与全局忽略（`config`、`ignore`） |
 | [kaku/](kaku/) | Kaku 终端的 Lua 配置（`kaku.lua`，WezTerm 兼容 API）；其余文件由 Kaku 托管，不入库 |
+| [mihomo/](mihomo/) | mihomo 代理基础配置（`config.yaml`：`mixed-port 7890`、国内直连 + `MATCH,PROXY` 兜底）；`proxies.yaml`（节点，含凭证）与 Geo 数据 / 缓存不入库 |
 | [npm/](npm/) | npm / pnpm 配置（`npmrc`，npmmirror 镜像与缓存路径） |
 | [nvim/](nvim/) | 基于 lazy.nvim 的 AstroNvim v7 配置（`init.lua`、`lua/`、`lazy-lock.json`） |
 | [pip/](pip/) | pip 配置（`pip.conf`，清华 PyPI 镜像） |
@@ -141,7 +143,7 @@ Homebrew 的 `magpie` Cask 只安装 `/Applications/magpie.app`，不提供命�
 flowchart TD
     A["git clone → ~/dotfiles"] --> B["bash scripts/restore.sh"]
     B --> C["准备：创建 ~/.config 与 ~/.hushlogin"]
-    C --> D["软链接 13 个配置目录到 ~/.config"]
+    C --> D["软链接 14 个配置目录到 ~/.config"]
     D --> E["brew trust + brew bundle --file=~/dotfiles/Brewfile"]
     E --> F["链接 magpie CLI 到 ~/.local/bin/magpie"]
     F --> G["ya pkg install 恢复 Yazi 插件"]
@@ -434,6 +436,25 @@ Agent（按花费）
 ```
 
 口径：tokens = input + output（与 `magpie usage` 的标题数字一致），花费是 `cost_usd` 求和，模型按 `provider/served_model` 聚合，缓存命中率 = cache read ÷ (cache read + input)。名称列宽随内容伸缩（20–34）；占比条同样是每格 10% 的斜粗格——已用格 `▰` 青→蓝渐变、空槽 `▱` 暗灰，无色时同样靠形状区分；表格内各行紧凑排列，只在分节（模型 / Agent / 每日）之间留空行；颜色只在终端输出，`--no-color` 或 `NO_COLOR` 可关闭。
+
+## 🌐 终端代理
+
+`mihomo/` 是 mihomo（Clash Meta 内核）的基础配置，`~/.config/mihomo` 整目录软链到仓库。规则是**国内直连 + 其余兜底走代理**：`GEOSITE,cn` / `GEOIP,cn` 走 `DIRECT`，`MATCH,PROXY` 兜底；`PROXY` 是 `select` 分组，节点全部来自 `proxies.yaml`。端口 `mixed-port: 7890`，与 fish 的 `proxy` / `px` / `unproxy` 对应。
+
+节点文件 `proxies.yaml` 不入库（含节点凭证），由 `scripts/sub2clash.py` 从订阅转换生成：
+
+```sh
+python3 scripts/sub2clash.py -o ~/.config/mihomo/proxies.yaml '<订阅地址>'
+```
+
+校验与运行（手动前台跑；`brew services start mihomo` 用的是 Homebrew 自带的那份配置，不是这份）：
+
+```sh
+mihomo -t -f ~/.config/mihomo/config.yaml                    # 只校验配置
+mihomo -d ~/.config/mihomo -f ~/.config/mihomo/config.yaml   # 前台运行
+```
+
+首次运行会联网下载 GeoIP / GeoSite 数据。7890 被别的代理客户端占用时 mihomo 起不来，先退出它，或改 `mixed-port` 并同步改 `fish/functions/proxy.fish`。
 
 ## 🔄 更新与维护
 

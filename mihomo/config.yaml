@@ -1,0 +1,43 @@
+# mihomo 基础配置（~/.config/mihomo 软链到仓库 mihomo/）
+#
+# 节点来自 proxies.yaml —— 由 scripts/sub2clash.py 从订阅转换生成，
+# 含节点凭证，因此不入库（见 .gitignore）。
+#
+# 端口与 fish 的 proxy / px / unproxy 保持一致：HTTP(S) 与 socks5 都走 7890。
+
+mixed-port: 7890
+allow-lan: false
+mode: rule          # rule（按规则）/ global（全局代理）/ direct（全局直连）
+log-level: info
+ipv6: false
+
+# 需要面板或用 API 切换 mode 时再打开：
+# external-controller: 127.0.0.1:9090
+
+# Geo 数据默认从 GitHub raw 拉，国内常超时；走 ghproxy 镜像（与 setup.sh / restore.sh 一致）
+geox-url:
+  geoip: "https://ghproxy.net/https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/release/geoip.dat"
+  geosite: "https://ghproxy.net/https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/release/geosite.dat"
+  mmdb: "https://ghproxy.net/https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/release/country.mmdb"
+
+proxy-providers:
+  sub:
+    type: file
+    path: ./proxies.yaml
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 300
+
+proxy-groups:
+  - name: PROXY
+    type: select
+    use:
+      - sub
+
+rules:
+  # 国内直连
+  - GEOSITE,cn,DIRECT
+  - GEOIP,cn,DIRECT,no-resolve
+  # 其余全部兜底走代理
+  - MATCH,PROXY

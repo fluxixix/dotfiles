@@ -23,3 +23,8 @@ scripts/privacy-*.sh
 # 其余（assistant.toml 含密钥、AI 会话与记忆、fish/ 与 tmux/ 集成、运行状态）由 Kaku 托管
 kaku/*
 !kaku/kaku.lua
+
+# mihomo：~/.config/mihomo 整目录软链到 mihomo/，但只有 config.yaml 入库；
+# 其余（proxies.yaml 含节点凭证、GeoIP / GeoSite 数据、缓存与运行状态）由 mihomo 生成
+mihomo/*
+!mihomo/config.yaml
