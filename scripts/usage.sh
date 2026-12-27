@@ -131,12 +131,12 @@ BEGIN {
 	RULE = "────────────────────────────────────────────────────────────"
 	c_off = ""; c_bold = ""; c_dim = ""; c_cyan = ""; c_yel = ""; c_red = ""
 	colored = (color == "1")
-	bg_track = ""; bg_tick = ""
+	track_fg = ""
 	if (color == "1") {
 		c_off = "\033[0m"; c_bold = "\033[1m"; c_dim = "\033[2m"
 		c_cyan = "\033[36m"; c_yel = "\033[33m"; c_red = "\033[31m"
-		# 占比条用背景色块：已用部分青→蓝渐变，空槽暗灰，25/50/75% 处稍亮作刻度
-		bg_track = "\033[48;5;238m"; bg_tick = "\033[48;5;245m"
+		# 占比条一格一道斜线：已用部分青→蓝渐变，空槽暗灰
+		track_fg = "\033[38;5;240m"
 	}
 	calls = 0; tin = 0; tout = 0; tcw = 0; tcr = 0; treas = 0; cost = 0; errors = 0
 	SPARK = "▁▂▃▄▅▆▇█"
@@ -162,24 +162,21 @@ function mix(a, b, t) { return int(a + (b - a) * t + 0.5) }
 
 function grad(p,    r, g, b) {
 	r = mix(72, 96, p); g = mix(180, 132, p); b = mix(200, 230, p)
-	return sprintf("\033[48;2;%d;%d;%dm", r, g, b)
+	return sprintf("\033[38;2;%d;%d;%dm", r, g, b)
 }
 
-function bar(share,    f, s, i, is_tick) {
+function bar(share,    f, s, i) {
 	f = int(share * BW + 0.5)
 	if (f == 0 && share > 0) f = 1
 	if (f < 0) f = 0
 	if (f > BW) f = BW
 	s = ""
 	for (i = 0; i < BW; i++) {
-		is_tick = ((i + 1) % 4 == 0 && (i + 1) < BW)
 		if (colored) {
-			if (i < f) s = s grad((BW > 1 ? i / (BW - 1) : 0)) " "
-			else s = s (is_tick ? bg_tick " " : bg_track " ")
-		} else if (i < f) {
-			s = s "█"
+			if (i < f) s = s grad((BW > 1 ? i / (BW - 1) : 0)) "╱"
+			else s = s track_fg "╱"
 		} else {
-			s = s (is_tick ? "│" : "·")
+			s = s (i < f ? "╱" : "·")
 		}
 	}
 	if (colored) s = s "\033[0m"

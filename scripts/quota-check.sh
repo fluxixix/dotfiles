@@ -54,8 +54,7 @@ C_YEL=""
 C_GRN=""
 
 COLORED=0
-BG_TRACK=""
-BG_TICK=""
+TRACK_FG=""
 
 usage() {
 	cat <<'EOF'
@@ -111,10 +110,8 @@ init_colors() {
 		C_RED=$'\033[31m'
 		C_YEL=$'\033[33m'
 		C_GRN=$'\033[32m'
-		# 进度条用背景色块：已用部分沿位置渐变（绿→黄→红），空槽暗灰，
-		# 25/50/75% 处稍亮作刻度
-		BG_TRACK="48;5;238"
-		BG_TICK="48;5;245"
+		# 进度条一格一道斜线：已用部分沿位置渐变（绿→黄→红），空槽暗灰
+		TRACK_FG="38;5;240"
 	else
 		COLORED=0
 		C_OFF=""
@@ -123,8 +120,7 @@ init_colors() {
 		C_RED=""
 		C_YEL=""
 		C_GRN=""
-		BG_TRACK=""
-		BG_TICK=""
+		TRACK_FG=""
 	fi
 }
 
@@ -183,12 +179,11 @@ rel_from_epoch() {
 	}'
 }
 
-# 渐变进度条：$1 已用百分比
-# 有颜色时用背景色块——已用部分从绿经黄到红沿位置渐变，空槽暗灰，
-# 每 25% 一格稍亮作刻度；无色时退回 █ / · / │
+# 刻度进度条：$1 已用百分比
+# 一格一道斜线（╱）——已用部分从绿经黄到红沿位置渐变，空槽暗灰；
+# 无色时已用格是 ╱、空槽是 ·
 bar_of() {
-	awk -v u="$1" -v w="$BAR_WIDTH" -v track="$BG_TRACK" -v tickbg="$BG_TICK" \
-		-v colored="$COLORED" '
+	awk -v u="$1" -v w="$BAR_WIDTH" -v track="$TRACK_FG" -v colored="$COLORED" '
 	function mix(a, b, t) { return int(a + (b - a) * t + 0.5) }
 	function grad(p,    t, r, g, b) {
 		if (p < 0.5) {
@@ -198,7 +193,7 @@ bar_of() {
 			t = (p - 0.5) / 0.5
 			r = mix(224, 222, t); g = mix(178, 95, t); b = mix(62, 88, t)
 		}
-		return sprintf("\033[48;2;%d;%d;%dm", r, g, b)
+		return sprintf("\033[38;2;%d;%d;%dm", r, g, b)
 	}
 	BEGIN {
 		f = int((u + 0) / 100 * w + 0.5)
@@ -206,13 +201,11 @@ bar_of() {
 		if (f > w) f = w
 		s = ""
 		for (i = 0; i < w; i++) {
-			is_tick = ((i + 1) % 4 == 0 && (i + 1) < w)
 			if (colored == "1") {
-				if (i < f) s = s grad((w > 1 ? i / (w - 1) : 0)) " "
-				else s = s "\033[" (is_tick ? tickbg : track) "m "
+				if (i < f) s = s grad((w > 1 ? i / (w - 1) : 0)) "╱"
+				else s = s "\033[" track "m╱"
 			} else {
-				if (i < f) s = s "█"
-				else s = s (is_tick ? "│" : "·")
+				s = s (i < f ? "╱" : "·")
 			}
 		}
 		if (colored == "1") s = s "\033[0m"
