@@ -173,10 +173,10 @@ function bar(share,    f, s, i) {
 	s = ""
 	for (i = 0; i < BW; i++) {
 		if (colored) {
-			if (i < f) s = s grad((BW > 1 ? i / (BW - 1) : 0)) "◢"
-			else s = s track_fg "◿"
+			if (i < f) s = s grad((BW > 1 ? i / (BW - 1) : 0)) "▰"
+			else s = s track_fg "▱"
 		} else {
-			s = s (i < f ? "◢" : "◿")
+			s = s (i < f ? "▰" : "▱")
 		}
 	}
 	if (colored) s = s "\033[0m"
