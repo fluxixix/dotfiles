@@ -18,3 +18,8 @@ scripts/privacy-*.sh
 .trae
 
 .qoder/
+
+# Kaku：~/.config/kaku 整目录软链到 kaku/，但只有 kaku.lua 入库；
+# 其余（assistant.toml 含密钥、AI 会话与记忆、fish/ 与 tmux/ 集成、运行状态）由 Kaku 托管
+kaku/*
+!kaku/kaku.lua

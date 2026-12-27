@@ -121,7 +121,7 @@ link_file() {
 # ──────────────────────────────────────────────────
 section "Config dirs"
 
-for dir in bat btop fish ghostty git npm nvim pip starship tmux uv yazi; do
+for dir in bat btop fish ghostty git kaku npm nvim pip starship tmux uv yazi; do
 	link_dir "$DOTFILES_DIR/$dir" "$CONFIG_DIR/$dir" || true
 done
 # ──────────────────────────────────────────────────
@@ -172,6 +172,23 @@ if command -v ya &>/dev/null; then
 else
 	warn "ya not found in PATH, skipping Yazi packages (run 'ya pkg install' manually)"
 fi
+# ──────────────────────────────────────────────────
+# Kaku shell integration
+# ──────────────────────────────────────────────────
+section "Kaku"
+
+if command -v kaku &>/dev/null; then
+	# 重定向 stdin：kaku init 检测到非交互 shell 后会跳过可选工具（lazygit / zoxide）安装，
+	# 避免在 restore.sh 里卡在确认提示上。AI 助手与远程访问默认关闭，需手动开启。
+	if kaku init --shell fish </dev/null; then
+		info "Kaku fish integration installed"
+	else
+		warn "kaku init failed, run it manually: kaku init --shell fish"
+	fi
+else
+	warn "kaku not found in PATH, skipping Kaku integration (brew bundle installs the cask)"
+fi
+
 # ──────────────────────────────────────────────────
 # TPM
 # ──────────────────────────────────────────────────

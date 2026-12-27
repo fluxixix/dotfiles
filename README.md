@@ -62,7 +62,7 @@ bash ~/dotfiles/scripts/restore.sh
 
 ```fish
 mkdir -p ~/.config
-for dir in bat btop fish ghostty git npm nvim pip starship tmux uv yazi
+for dir in bat btop fish ghostty git kaku npm nvim pip starship tmux uv yazi
     ln -s ~/dotfiles/$dir ~/.config/$dir
 end
 ```
@@ -103,6 +103,7 @@ Homebrew 的 `magpie` Cask 只安装 `/Applications/magpie.app`，不提供命�
 | [fish/](fish/) | `config.fish`（环境变量、PATH、缩写、fzf、代理）、`functions/`（`u`、`y`、`proxy`、`unproxy`、`ripgrep_search`）、`secrets.example.fish` 模板与 `themes/`（Rosé Pine 主题）；`fish_plugins` 为 Fisher 插件清单 |
 | [ghostty/](ghostty/) | Ghostty 终端配置（字体、主题、窗口、键位、剪贴板）与 `shaders/` 自定义光标着色器 |
 | [git/](git/) | 用户信息、Delta（含内联 `mellow-barbet` 主题）、同步策略与全局忽略（`config`、`ignore`） |
+| [kaku/](kaku/) | Kaku 终端的 Lua 配置（`kaku.lua`，WezTerm 兼容 API）；其余文件由 Kaku 托管，不入库 |
 | [npm/](npm/) | npm / pnpm 配置（`npmrc`，npmmirror 镜像与缓存路径） |
 | [nvim/](nvim/) | 基于 lazy.nvim 的 AstroNvim v7 配置（`init.lua`、`lua/`、`lazy-lock.json`） |
 | [pip/](pip/) | pip 配置（`pip.conf`，清华 PyPI 镜像） |
@@ -113,13 +114,14 @@ Homebrew 的 `magpie` Cask 只安装 `/Applications/magpie.app`，不提供命�
 | [yazi/](yazi/) | 文件管理器配置（`init.lua`、`keymap.toml`、`theme.toml`、`yazi.toml`、`package.toml`） |
 | [Brewfile](Brewfile) | Homebrew Formula 与 Cask 依赖清单 |
 
-`yazi/plugins/`、`yazi/flavors/`、`fish/completions/`、`fish/conf.d/`（本机的 `secrets.fish`、`local.fish` 放这里）、`tmux/plugins/` 及部分 Fisher/fzf 生成的函数已在 `.gitignore` 中排除，需要由对应包管理器恢复；`scripts/privacy-*.sh` 是 privacy.sexy 生成的产物，同样不入库。
+`yazi/plugins/`、`yazi/flavors/`、`fish/completions/`、`fish/conf.d/`（本机的 `secrets.fish`、`local.fish` 放这里）、`tmux/plugins/` 及部分 Fisher/fzf 生成的函数已在 `.gitignore` 中排除，需要由对应包管理器恢复；`kaku/` 下除 `kaku.lua` 外的全部内容（`assistant.toml` 含密钥、AI 会话与记忆、`fish/`、`tmux/` 集成、运行状态）同样被排除，由 `kaku init` 恢复；`scripts/privacy-*.sh` 是 privacy.sexy 生成的产物，同样不入库。
 
 ## 🧰 技术栈
 
 | 场景 | 选了谁 | 配置位置 |
 | --- | --- | --- |
-| 终端 | Ghostty（含自定义光标着色器） | [ghostty/](ghostty/) |
+| 终端 | Ghostty（默认，含自定义光标着色器） | [ghostty/](ghostty/) |
+| 终端（可选） | Kaku（WezTerm 系，AI 状态 / 远程 / `kaku cli`） | [kaku/](kaku/) |
 | Shell | Fish + Fisher 插件 | [fish/](fish/) |
 | 提示符 | Starship | [starship/](starship/) |
 | 多路复用 | tmux（前缀键 `Ctrl-A`）+ TPM | [tmux/](tmux/) |
@@ -137,11 +139,12 @@ Homebrew 的 `magpie` Cask 只安装 `/Applications/magpie.app`，不提供命�
 flowchart TD
     A["git clone → ~/dotfiles"] --> B["bash scripts/restore.sh"]
     B --> C["准备：创建 ~/.config 与 ~/.hushlogin"]
-    C --> D["软链接 12 个配置目录到 ~/.config"]
+    C --> D["软链接 13 个配置目录到 ~/.config"]
     D --> E["brew trust + brew bundle --file=~/dotfiles/Brewfile"]
     E --> F["链接 magpie CLI 到 ~/.local/bin/magpie"]
     F --> G["ya pkg install 恢复 Yazi 插件"]
-    G --> H["克隆 TPM 并 install_plugins"]
+    G --> G2["kaku init --shell fish 安装 Kaku 集成"]
+    G2 --> H["克隆 TPM 并 install_plugins"]
     H --> I["创建 secrets.fish 模板（600）"]
     I --> J["写入 /etc/shells 并 chsh 切换 Fish"]
     J --> K["引导 Fisher 并 fisher update"]
@@ -158,6 +161,7 @@ flowchart TD
 - 首次使用需在 GitHub 与 Gitee 添加公钥（`setup.sh` 会生成密钥并复制公钥到剪贴板）。
 - `~/.config/fish/conf.d/secrets.fish` 中的 API Key 需要手动填入或从安全备份恢复。
 - `gh auth login`、Magpie 的 provider 配置与 OpenCode / Codex 的账号登录不在 dotfiles 里，需要在新机重新配置。
+- Kaku 的 AI 助手（`kaku ai`）与远程访问（`kaku remote`）默认关闭，需要时自行开启；`assistant.toml` 含密钥，不入库。
 - Homebrew 安装脚本、Cask 下载 GitHub Releases 以及 Neovim 首次安装插件可能需要网络代理（或先开启 `HOMEBREW_MIRROR=1`）。
 
 ## 📂 配置怎么落到 `~/.config`
@@ -174,6 +178,8 @@ flowchart LR
 ```
 
 这样改配置就是改仓库文件，`git status` 立刻能看到改动；反过来 `git pull` 之后也无需重新部署。
+
+Kaku 同样整目录软链（`~/.config/kaku` → `kaku/`），但只有 `kaku.lua` 入库：Kaku 会往同一目录写 `assistant.toml`、AI 会话与记忆、`fish/` 与 `tmux/` 集成以及运行状态，这些都由 `.gitignore` 排除、由 `kaku init` 重新生成。
 
 ## ⌨️ 快捷键总览
 
@@ -364,3 +370,5 @@ CI 在 GitHub 托管的 arm64 macOS runner 上执行 `scripts/ci-check.sh` 与 `
 **`Brewfile` 由手工维护。** `u` 不再自动生成它，新增或移除依赖需要手动编辑。当前只使用官方 `homebrew/core` 与 `homebrew/cask`，没有第三方 tap；以后如果新增非官方 tap，需要在 Brewfile 中给 tap 加 `trusted: true`（或手动 `brew trust --tap/--cask/--formula <name>`），`restore.sh` 在 Homebrew 7+ 上也会自动对 Brewfile 中声明的 tap 执行 `brew trust --tap`。
 
 **配置按功能分组。** 文件内标题沿用 `# ── 类别 ──` 的注释样式（见 `fish/config.fish`、`fish/functions/u.fish`）。
+
+**Kaku 与 Ghostty 共存。** Kaku 只替换终端这一层，Fish / Starship / Neovim / tmux / Yazi 全部沿用，因此两套终端可以并存。代价是 Kaku 的 fish 集成是全局的：装上之后 Ghostty 里的 fish 也会多出 `y`（覆盖 `fish/functions/y.fish`）、`k`、`sudo` 包装与 `ll` / `ga` / `gc` 等缩写；AI 的 `#` 拦截只在 Kaku 内生效（在 Ghostty 里实测不会触发）。agent 状态走 OSC 7501，tmux 下必须由程序做 DCS 包装才能穿透（`tmux/tmux.conf` 已开 `allow-passthrough`）。回滚：`kaku reset` 撤集成（保留手写 Lua）+ `brew uninstall --cask kaku`。
