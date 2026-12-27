@@ -131,12 +131,12 @@ BEGIN {
 	RULE = "────────────────────────────────────────────────────────────"
 	c_off = ""; c_bold = ""; c_dim = ""; c_cyan = ""; c_yel = ""; c_red = ""
 	colored = (color == "1")
-	bg_fill = ""; bg_track = ""
+	bg_track = ""; bg_tick = ""
 	if (color == "1") {
 		c_off = "\033[0m"; c_bold = "\033[1m"; c_dim = "\033[2m"
 		c_cyan = "\033[36m"; c_yel = "\033[33m"; c_red = "\033[31m"
-		# 占比条用背景色块，不依赖字体里 ░ 的渲染
-		bg_fill = "\033[46m"; bg_track = "\033[48;5;238m"
+		# 占比条用背景色块：已用部分青→蓝渐变，空槽暗灰，25/50/75% 处稍亮作刻度
+		bg_track = "\033[48;5;238m"; bg_tick = "\033[48;5;245m"
 	}
 	calls = 0; tin = 0; tout = 0; tcw = 0; tcr = 0; treas = 0; cost = 0; errors = 0
 	SPARK = "▁▂▃▄▅▆▇█"
@@ -158,15 +158,29 @@ function fmt_cost(c) {
 	return "$0"
 }
 
-function bar(share,    f, s, i) {
+function mix(a, b, t) { return int(a + (b - a) * t + 0.5) }
+
+function grad(p,    r, g, b) {
+	r = mix(72, 96, p); g = mix(180, 132, p); b = mix(200, 230, p)
+	return sprintf("\033[48;2;%d;%d;%dm", r, g, b)
+}
+
+function bar(share,    f, s, i, is_tick) {
 	f = int(share * BW + 0.5)
 	if (f == 0 && share > 0) f = 1
 	if (f < 0) f = 0
 	if (f > BW) f = BW
 	s = ""
 	for (i = 0; i < BW; i++) {
-		if (colored) s = s (i < f ? bg_fill " " : bg_track " ")
-		else s = s (i < f ? "█" : "·")
+		is_tick = ((i + 1) % 4 == 0 && (i + 1) < BW)
+		if (colored) {
+			if (i < f) s = s grad((BW > 1 ? i / (BW - 1) : 0)) " "
+			else s = s (is_tick ? bg_tick " " : bg_track " ")
+		} else if (i < f) {
+			s = s "█"
+		} else {
+			s = s (is_tick ? "│" : "·")
+		}
 	}
 	if (colored) s = s "\033[0m"
 	return s
@@ -255,6 +269,8 @@ END {
 		for (i = 1; i <= shown; i++) {
 			k = mk[i]
 			share = (cost > 0 ? mm[k] / cost : 0)
+			# 行间留空行，否则相邻的背景色条会连成一块
+			if (i > 1) printf "\n"
 			printf "  %s %s %4s%%  %s%s%s\n",
 				pad(k, mw), bar(share), sprintf("%.0f", share * 100),
 				c_yel, fmt_cost(mm[k]), c_off
@@ -268,6 +284,7 @@ END {
 			# 「其余 N 个模型」的显示宽度 = 12 + N 的位数（5 个汉字 + 2 个空格）
 			need = mw - (12 + length(cnt))
 			while (need-- > 0) lbl = lbl " "
+			printf "\n"
 			printf "  %s%s%s %s %4s%%  %s%s%s\n",
 				c_dim, lbl, c_off, bar(rshare), sprintf("%.0f", rshare * 100),
 				c_yel, fmt_cost(rest), c_off
@@ -294,6 +311,7 @@ END {
 	for (i = 1; i <= nm; i++) {
 		k = mk[i]
 		share = (cost > 0 ? mm[k] / cost : 0)
+		if (i > 1) printf "\n"
 		printf "  %s %s %4s%%  %s%8s%s %s%7s%s %s%5d 次%s\n",
 			pad(k, mw), bar(share), sprintf("%.0f", share * 100),
 			c_yel, fmt_cost(mm[k]), c_off,
@@ -305,6 +323,7 @@ END {
 	for (i = 1; i <= na; i++) {
 		k = ak[i]
 		share = (cost > 0 ? am[k] / cost : 0)
+		if (i > 1) printf "\n"
 		printf "  %s %s %4s%%  %s%8s%s %s%7s%s %s%5d 次%s\n",
 			pad(k, aw), bar(share), sprintf("%.0f", share * 100),
 			c_yel, fmt_cost(am[k]), c_off,

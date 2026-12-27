@@ -54,11 +54,8 @@ C_YEL=""
 C_GRN=""
 
 COLORED=0
-BG_RED=""
-BG_YEL=""
-BG_GRN=""
 BG_TRACK=""
-TICK_FG=""
+BG_TICK=""
 
 usage() {
 	cat <<'EOF'
@@ -114,12 +111,10 @@ init_colors() {
 		C_RED=$'\033[31m'
 		C_YEL=$'\033[33m'
 		C_GRN=$'\033[32m'
-		# 进度条用背景色块：已用=状态色，空槽=暗灰，阈值处一道亮竖线
-		BG_RED="41"
-		BG_YEL="43"
-		BG_GRN="42"
+		# 进度条用背景色块：已用部分沿位置渐变（绿→黄→红），空槽暗灰，
+		# 25/50/75% 处稍亮作刻度
 		BG_TRACK="48;5;238"
-		TICK_FG="97"
+		BG_TICK="48;5;245"
 	else
 		COLORED=0
 		C_OFF=""
@@ -128,11 +123,8 @@ init_colors() {
 		C_RED=""
 		C_YEL=""
 		C_GRN=""
-		BG_RED=""
-		BG_YEL=""
-		BG_GRN=""
 		BG_TRACK=""
-		TICK_FG=""
+		BG_TICK=""
 	fi
 }
 
@@ -191,30 +183,36 @@ rel_from_epoch() {
 	}'
 }
 
-# 进度条：$1 已用百分比，$2 填充背景色 SGR，$3 阈值百分比（0 = 不画刻度）
-# 有颜色时用背景色块——不依赖字体里 ░ 的渲染；无色时退回 █ / ·
+# 渐变进度条：$1 已用百分比
+# 有颜色时用背景色块——已用部分从绿经黄到红沿位置渐变，空槽暗灰，
+# 每 25% 一格稍亮作刻度；无色时退回 █ / · / │
 bar_of() {
-	awk -v u="$1" -v w="$BAR_WIDTH" -v fill="$2" -v track="$BG_TRACK" \
-		-v tick="$3" -v tickfg="$TICK_FG" -v colored="$COLORED" 'BEGIN {
+	awk -v u="$1" -v w="$BAR_WIDTH" -v track="$BG_TRACK" -v tickbg="$BG_TICK" \
+		-v colored="$COLORED" '
+	function mix(a, b, t) { return int(a + (b - a) * t + 0.5) }
+	function grad(p,    t, r, g, b) {
+		if (p < 0.5) {
+			t = p / 0.5
+			r = mix(63, 224, t); g = mix(179, 178, t); b = mix(127, 62, t)
+		} else {
+			t = (p - 0.5) / 0.5
+			r = mix(224, 222, t); g = mix(178, 95, t); b = mix(62, 88, t)
+		}
+		return sprintf("\033[48;2;%d;%d;%dm", r, g, b)
+	}
+	BEGIN {
 		f = int((u + 0) / 100 * w + 0.5)
 		if (f < 0) f = 0
 		if (f > w) f = w
-		tcol = -1
-		if (tick + 0 > 0) {
-			tcol = int(tick / 100 * w + 0.5) - 1
-			if (tcol < 0) tcol = 0
-			if (tcol > w - 1) tcol = w - 1
-		}
 		s = ""
 		for (i = 0; i < w; i++) {
+			is_tick = ((i + 1) % 4 == 0 && (i + 1) < w)
 			if (colored == "1") {
-				bg = (i < f ? fill : track)
-				if (i == tcol) s = s "\033[" tickfg "m\033[" bg "m│"
-				else s = s "\033[" bg "m "
-			} else if (i == tcol) {
-				s = s "│"
+				if (i < f) s = s grad((w > 1 ? i / (w - 1) : 0)) " "
+				else s = s "\033[" (is_tick ? tickbg : track) "m "
 			} else {
-				s = s (i < f ? "█" : "·")
+				if (i < f) s = s "█"
+				else s = s (is_tick ? "│" : "·")
 			}
 		}
 		if (colored == "1") s = s "\033[0m"
@@ -294,9 +292,6 @@ RECORDS="$(printf '%s' "$JSON" | jq -r '
 # ──────────────────────────────────────────────────
 # 判定阈值
 # ──────────────────────────────────────────────────
-# 接近阈值（≥ 阈值的 75%）标黄，超阈值标红
-YEL_PERCENT="$(awk -v t="$WARN_PERCENT" 'BEGIN { printf "%g", t * 0.75 }')"
-
 R_ID=()
 R_LABEL=()
 R_KIND=()
@@ -394,7 +389,7 @@ render_warnings() {
 			while (( ${#name} + ${#pad} < name_w )); do
 				pad="${pad} "
 			done
-			bar="$(bar_of "${R_USED[$i]}" "$BG_RED" "$WARN_PERCENT")"
+			bar="$(bar_of "${R_USED[$i]}")"
 			used_r="$(num_round "${R_USED[$i]}")"
 			rem_r="$(num_round "${R_REMAIN[$i]}")"
 			printf '  %s%s%s%s %s %s%4s%%%s  %s剩 %3s%%%s  %s%s%s%s%s\n' \
@@ -471,18 +466,14 @@ render_status() {
 			pct)
 				used_r="$(num_round "$used")"
 				rem_r="$(num_round "$remaining")"
+				bar="$(bar_of "$used")"
 				name_color=""
 				pct_color=""
 				if num_ge "$used" "$WARN_PERCENT"; then
-					bar="$(bar_of "$used" "$BG_RED" "$WARN_PERCENT")"
 					name_color="$C_RED"
 					pct_color="$C_BOLD$C_RED"
 					mark="${C_RED}  ⚠${C_OFF}"
 					warn_count=$((warn_count + 1))
-				elif num_ge "$used" "$YEL_PERCENT"; then
-					bar="$(bar_of "$used" "$BG_YEL" "$WARN_PERCENT")"
-				else
-					bar="$(bar_of "$used" "$BG_GRN" "$WARN_PERCENT")"
 				fi
 				printf '  %s%-12s%s %s %s%4s%%%s  %s剩 %3s%%%s  %s%s%s%s\n' \
 					"$name_color" "$wname" "$C_OFF" "$bar" \
