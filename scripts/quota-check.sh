@@ -53,6 +53,13 @@ C_RED=""
 C_YEL=""
 C_GRN=""
 
+COLORED=0
+BG_RED=""
+BG_YEL=""
+BG_GRN=""
+BG_TRACK=""
+TICK_FG=""
+
 usage() {
 	cat <<'EOF'
 用法: bash scripts/quota-check.sh [选项]
@@ -100,19 +107,32 @@ fail() {
 
 init_colors() {
 	if [[ $OPT_NO_COLOR -eq 0 && -z "${NO_COLOR:-}" && -t "$1" ]]; then
+		COLORED=1
 		C_OFF=$'\033[0m'
 		C_BOLD=$'\033[1m'
 		C_DIM=$'\033[2m'
 		C_RED=$'\033[31m'
 		C_YEL=$'\033[33m'
 		C_GRN=$'\033[32m'
+		# 进度条用背景色块：已用=状态色，空槽=暗灰，阈值处一道亮竖线
+		BG_RED="41"
+		BG_YEL="43"
+		BG_GRN="42"
+		BG_TRACK="48;5;238"
+		TICK_FG="97"
 	else
+		COLORED=0
 		C_OFF=""
 		C_BOLD=""
 		C_DIM=""
 		C_RED=""
 		C_YEL=""
 		C_GRN=""
+		BG_RED=""
+		BG_YEL=""
+		BG_GRN=""
+		BG_TRACK=""
+		TICK_FG=""
 	fi
 }
 
@@ -171,15 +191,34 @@ rel_from_epoch() {
 	}'
 }
 
-# 已用百分比 → 进度条（bash 3.2 的 ${var:0:n} 按字节切，不能用来切多字节字符）
+# 进度条：$1 已用百分比，$2 填充背景色 SGR，$3 阈值百分比（0 = 不画刻度）
+# 有颜色时用背景色块——不依赖字体里 ░ 的渲染；无色时退回 █ / ·
 bar_of() {
-	awk -v u="$1" -v w="$BAR_WIDTH" 'BEGIN {
+	awk -v u="$1" -v w="$BAR_WIDTH" -v fill="$2" -v track="$BG_TRACK" \
+		-v tick="$3" -v tickfg="$TICK_FG" -v colored="$COLORED" 'BEGIN {
 		f = int((u + 0) / 100 * w + 0.5)
 		if (f < 0) f = 0
 		if (f > w) f = w
+		tcol = -1
+		if (tick + 0 > 0) {
+			tcol = int(tick / 100 * w + 0.5) - 1
+			if (tcol < 0) tcol = 0
+			if (tcol > w - 1) tcol = w - 1
+		}
 		s = ""
-		for (i = 0; i < w; i++) s = s (i < f ? "█" : "░")
-		print s
+		for (i = 0; i < w; i++) {
+			if (colored == "1") {
+				bg = (i < f ? fill : track)
+				if (i == tcol) s = s "\033[" tickfg "m\033[" bg "m│"
+				else s = s "\033[" bg "m "
+			} else if (i == tcol) {
+				s = s "│"
+			} else {
+				s = s (i < f ? "█" : "·")
+			}
+		}
+		if (colored == "1") s = s "\033[0m"
+		printf "%s", s
 	}'
 }
 
@@ -355,12 +394,13 @@ render_warnings() {
 			while (( ${#name} + ${#pad} < name_w )); do
 				pad="${pad} "
 			done
-			bar="$(bar_of "${R_USED[$i]}")"
+			bar="$(bar_of "${R_USED[$i]}" "$BG_RED" "$WARN_PERCENT")"
 			used_r="$(num_round "${R_USED[$i]}")"
 			rem_r="$(num_round "${R_REMAIN[$i]}")"
-			printf '  %s%s%s %s%s%s %4s%%  %s剩 %s%%%s  %s%s%s%s%s\n' \
-				"$C_RED" "$name" "$pad" \
-				"$C_RED" "$bar" "$C_OFF" "$used_r" \
+			printf '  %s%s%s%s %s %s%4s%%%s  %s剩 %3s%%%s  %s%s%s%s%s\n' \
+				"$C_RED" "$name" "$pad" "$C_OFF" \
+				"$bar" \
+				"$C_BOLD$C_RED" "$used_r" "$C_OFF" \
 				"$C_DIM" "$rem_r" "$C_OFF" \
 				"$C_DIM" "$reset_txt" "$cached_txt" "$C_OFF" "$C_RED ⚠$C_OFF" >&2
 		else
@@ -376,6 +416,8 @@ render_warnings() {
 		fi
 		i=$((i + 1))
 	done
+
+	printf '  %squota 看全部 · quota check 重查%s\n' "$C_DIM" "$C_OFF" >&2
 }
 
 # ──────────────────────────────────────────────────
@@ -385,6 +427,7 @@ render_status() {
 	init_colors 1
 	local i n last_id="" warn_count=0 prov_count=0 cached_any=0
 	local id label kind wname used remaining baltext abs rel color mark bar used_r rem_r reset_txt num
+	local name_color pct_color
 	n=${#R_ID[@]}
 
 	printf '%smagpie 额度概览%s %s（警告阈值：窗口 ≥%s%% · 余额 <%s）%s\n' \
@@ -426,31 +469,26 @@ render_status() {
 		mark=""
 		case "$kind" in
 			pct)
-				bar="$(bar_of "$used")"
 				used_r="$(num_round "$used")"
 				rem_r="$(num_round "$remaining")"
+				name_color=""
+				pct_color=""
 				if num_ge "$used" "$WARN_PERCENT"; then
-					color="$C_RED"
+					bar="$(bar_of "$used" "$BG_RED" "$WARN_PERCENT")"
+					name_color="$C_RED"
+					pct_color="$C_BOLD$C_RED"
 					mark="${C_RED}  ⚠${C_OFF}"
 					warn_count=$((warn_count + 1))
-					printf '  %s%-12s%s %s%s%s %s%4s%%%s  %s剩 %s%%%s  %s%s%s%s\n' \
-						"$C_RED" "$wname" "$C_OFF" "$color" "$bar" "$C_OFF" \
-						"$C_BOLD$color" "$used_r" "$C_OFF" \
-						"$C_DIM" "$rem_r" "$C_OFF" \
-						"$C_DIM" "$reset_txt" "$C_OFF" "$mark"
 				elif num_ge "$used" "$YEL_PERCENT"; then
-					color="$C_YEL"
-					printf '  %-12s %s%s%s %4s%%  %s剩 %s%%%s  %s%s%s\n' \
-						"$wname" "$color" "$bar" "$C_OFF" "$used_r" \
-						"$C_DIM" "$rem_r" "$C_OFF" \
-						"$C_DIM" "$reset_txt" "$C_OFF"
+					bar="$(bar_of "$used" "$BG_YEL" "$WARN_PERCENT")"
 				else
-					color="$C_GRN"
-					printf '  %-12s %s%s%s %4s%%  %s剩 %s%%%s  %s%s%s\n' \
-						"$wname" "$color" "$bar" "$C_OFF" "$used_r" \
-						"$C_DIM" "$rem_r" "$C_OFF" \
-						"$C_DIM" "$reset_txt" "$C_OFF"
+					bar="$(bar_of "$used" "$BG_GRN" "$WARN_PERCENT")"
 				fi
+				printf '  %s%-12s%s %s %s%4s%%%s  %s剩 %3s%%%s  %s%s%s%s\n' \
+					"$name_color" "$wname" "$C_OFF" "$bar" \
+					"$pct_color" "$used_r" "$C_OFF" \
+					"$C_DIM" "$rem_r" "$C_OFF" \
+					"$C_DIM" "$reset_txt" "$C_OFF" "$mark"
 				;;
 			balance)
 				num="${baltext//[^0-9.-]/}"
