@@ -43,7 +43,7 @@ else
 	SUB_URL="$(security find-generic-password -s "$SUB_SERVICE" -a "$USER" -w 2>/dev/null || echo "")"
 	if [[ -z "$SUB_URL" ]]; then
 		warn "Keychain 里没有订阅链接（service: ${SUB_SERVICE}），未生成 proxies.yaml"
-		warn "存入：security add-generic-password -s ${SUB_SERVICE} -a \"\$USER\" -T /usr/bin/security   # 不要加 -w，回车后按提示输入订阅链接"
+		warn "存入：security delete-generic-password -s ${SUB_SERVICE} -a \"\$USER\"; security add-generic-password -s ${SUB_SERVICE} -a \"\$USER\" -w '<订阅链接>' -T /usr/bin/security"
 		warn "再跑：bash scripts/mihomo-setup.sh"
 	else
 		if python3 "$DOTFILES_DIR/scripts/sub2clash.py" -o "$MIHOMO_DIR/proxies.yaml" "$SUB_URL"; then

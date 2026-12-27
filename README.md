@@ -444,12 +444,18 @@ Agent（按花费）
 节点文件 `proxies.yaml` 不入库（含节点凭证）。`scripts/mihomo-setup.sh`（`restore.sh` 会调用它，也可以单独跑）的逻辑是：已有 `proxies.yaml` 就直接用，没有就从 Keychain 取订阅链接生成。订阅链接只存本机钥匙串，不进仓库：
 
 ```sh
-security add-generic-password -s mihomo-sub -a "$USER" -T /usr/bin/security   # 一次性存入（回车后会提示输入订阅链接）
+security delete-generic-password -s mihomo-sub -a "$USER"                     # 先删旧条目（-U 不可靠）
+security add-generic-password -s mihomo-sub -a "$USER" -w '<订阅链接>' -T /usr/bin/security   # 一次性存入
 security find-generic-password -s mihomo-sub -a "$USER" -w                    # 验证：应当打出订阅链接
-bash scripts/mihomo-setup.sh                                                        # 生成 proxies.yaml + 装/刷新自启
+bash scripts/mihomo-setup.sh                                                  # 生成 proxies.yaml + 装/刷新自启
 ```
 
-注意**不要**写 `-w -T /usr/bin/security`：`-w` 后面必须紧跟密码值，`-T` 会被当成密码存进钥匙串（`find-generic-password -w` 读出来就是 `-T`）。想更新已有条目先 `security delete-generic-password -s mihomo-sub -a "$USER"` 再重新添加。
+`-w` 的两种正确写法（macOS `security` 的坑）：
+
+- `-w '<订阅链接>'`：直接给值，最稳。
+- `-w` 放在**整条命令的最后**（`-T /usr/bin/security -w`）：会提示 `password data for new item:` 并要求再输一遍确认。
+
+别踩这两个坑：`-w` 后面紧跟 `-T ...` 会把 `-T` 当成密码存进去（`find-generic-password -w` 读出来就是 `-T`）；完全省略 `-w` 不会提示，而是静默存一个**空密码**。
 
 手动生成也行：`python3 scripts/sub2clash.py -o ~/.config/mihomo/proxies.yaml '<订阅链接>'`。
 
