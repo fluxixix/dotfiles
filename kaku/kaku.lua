@@ -122,4 +122,9 @@ config.color_scheme = 'Kaku Dark'
 -- AI assistant settings (provider, model, API key) live in
 -- ~/.config/kaku/assistant.toml, not in this file.
 
+config.remote = { enabled = true }
+config.line_height = 1.2
+config.show_tab_index_in_tab_bar = true
+config.window_background_opacity = 1
+config.macos_window_background_blur = 0
 return config

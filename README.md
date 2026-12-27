@@ -165,7 +165,7 @@ flowchart TD
 - 首次使用需在 GitHub 与 Gitee 添加公钥（`setup.sh` 会生成密钥并复制公钥到剪贴板）。
 - `~/.config/fish/conf.d/secrets.fish` 中的 API Key 需要手动填入或从安全备份恢复。
 - `gh auth login`、Magpie 的 provider 配置与 OpenCode / Codex 的账号登录不在 dotfiles 里，需要在新机重新配置。
-- Kaku 的 AI 助手（`kaku ai`）与远程访问（`kaku remote`）默认关闭，需要时自行开启；`assistant.toml` 含密钥，不入库。
+- Kaku 的 AI 助手（`kaku ai`）默认关闭，需要时自行开启。远程访问在 `kaku/kaku.lua` 里已开启（`config.remote = { enabled = true }`，等价于 `kaku remote` 开启）：本机页面只监听 `127.0.0.1:9988`，但 `tunnel` 默认 `true`，外网设备可经官方中继接入（仍需先配对浏览器；`kaku remote devices` 查看、`kaku remote revoke <id>` 撤销、`kaku remote off` 关闭并改写该配置）。不想在新机默认开启就把它改回 `false`；`assistant.toml` 含密钥，不入库。
 - Homebrew 安装脚本、Cask 下载 GitHub Releases 以及 Neovim 首次安装插件可能需要网络代理（或先开启 `HOMEBREW_MIRROR=1`）。
 
 ## 📂 配置怎么落到 `~/.config`
