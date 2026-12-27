@@ -106,6 +106,9 @@ if status is-interactive
         bind \cg ripgrep_search
     end
 
+    # 额度提醒：开新 shell 时检查一次 magpie 额度（走缓存，不打网络、不拖慢启动）
+    quota_warn
+
 end
 
 

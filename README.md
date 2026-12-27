@@ -27,6 +27,7 @@
 - [部署流程](#-部署流程)
 - [配置怎么落到 `~/.config`](#-配置怎么落到-config)
 - [快捷键总览](#️-快捷键总览)
+- [额度提醒](#-额度提醒)
 - [更新与维护](#-更新与维护)
 - [本地校验](#-本地校验)
 - [设计取舍](#-设计取舍)
@@ -100,14 +101,14 @@ Homebrew 的 `magpie` Cask 只安装 `/Applications/magpie.app`，不提供命�
 | --- | --- |
 | [bat/](bat/) | bat 配置（默认 `--theme="Catppuccin Mocha"`，主题由 bat 内置提供） |
 | [btop/](btop/) | btop 资源监视器配置（`btop.conf`，greyscale 主题、`vim_keys`、预设布局） |
-| [fish/](fish/) | `config.fish`（环境变量、PATH、缩写、fzf、代理）、`functions/`（`u`、`y`、`proxy`、`unproxy`、`ripgrep_search`）、`secrets.example.fish` 模板与 `themes/`（Rosé Pine 主题）；`fish_plugins` 为 Fisher 插件清单 |
+| [fish/](fish/) | `config.fish`（环境变量、PATH、缩写、fzf、代理）、`functions/`（`u`、`y`、`proxy`、`unproxy`、`ripgrep_search`、`quota`、`quota_warn`）、`secrets.example.fish` 模板与 `themes/`（Rosé Pine 主题）；`fish_plugins` 为 Fisher 插件清单 |
 | [ghostty/](ghostty/) | Ghostty 终端配置（字体、主题、窗口、键位、剪贴板）与 `shaders/` 自定义光标着色器 |
 | [git/](git/) | 用户信息、Delta（含内联 `mellow-barbet` 主题）、同步策略与全局忽略（`config`、`ignore`） |
 | [kaku/](kaku/) | Kaku 终端的 Lua 配置（`kaku.lua`，WezTerm 兼容 API）；其余文件由 Kaku 托管，不入库 |
 | [npm/](npm/) | npm / pnpm 配置（`npmrc`，npmmirror 镜像与缓存路径） |
 | [nvim/](nvim/) | 基于 lazy.nvim 的 AstroNvim v7 配置（`init.lua`、`lua/`、`lazy-lock.json`） |
 | [pip/](pip/) | pip 配置（`pip.conf`，清华 PyPI 镜像） |
-| [scripts/](scripts/) | 部署与校验脚本（`setup.sh`、`restore.sh`、`ci-check.sh`、`check-brewfile.sh`）；`privacy-*.sh` 由 privacy.sexy 生成，不入库 |
+| [scripts/](scripts/) | 部署、校验与额度检查脚本（`setup.sh`、`restore.sh`、`ci-check.sh`、`check-brewfile.sh`、`quota-check.sh`）；`privacy-*.sh` 由 privacy.sexy 生成，不入库 |
 | [starship/](starship/) | Starship 提示符及各模块符号（`starship.toml`） |
 | [tmux/](tmux/) | `tmux.conf`（前缀键、Catppuccin 状态栏、TPM 插件） |
 | [uv/](uv/) | uv 配置（`uv.toml`，清华 PyPI 镜像） |
@@ -310,6 +311,7 @@ Kaku 同样整目录软链（`~/.config/kaku` → `kaku/`），但只有 `kaku.l
 | `y` | 打开 Yazi，退出后切换到其中选定的目录 |
 | `u` | 统一更新全局工具、应用、tmux 与 Yazi 插件，并执行清理 |
 | `px` | 切换 Clash 代理环境变量（未开启则调用 `proxy`，已开启则调用 `unproxy`；`proxy` / `unproxy` 仍可直接使用） |
+| `quota` | 查看 magpie 各 provider 的额度概览；`quota check` 忽略缓存重新查一次，只在超阈值时打印警告 |
 
 ### btop
 
@@ -324,6 +326,57 @@ Kaku 同样整目录软链（`~/.config/kaku` → `kaku/`），但只有 `kaku.l
 | 退出 | `q` | — |
 
 > 说明：本仓库只管理上述终端与命令行应用的配置；通过 `Brewfile` 安装的 GUI 应用快捷键以及 macOS 系统级快捷键不在仓库内。
+
+## 🔔 额度提醒
+
+`scripts/quota-check.sh` 读取 `magpie quota --json`，在某个额度告急时往终端（stderr）打印一段警告，没有超阈值就什么都不输出。`fish/config.fish` 在交互式启动时调用 `quota_warn`，所以每次开新 shell 都会检查一次——不发系统通知、不装 launchd 任务。
+
+为了不拖慢开 shell，结果会缓存到 `~/.cache/magpie-quota/last`（首行是时间戳，其后是上次算出的警告正文），`QUOTA_MAX_AGE_MIN`（默认 30）分钟内直接复用、不打网络，过期才重新查询。
+
+判定规则：
+
+- 订阅窗口（`5 hours` / `7 days` / `Month` 等）已用百分比 ≥ `QUOTA_WARN_PERCENT`（默认 80）。
+- 按量余额低于 `QUOTA_MIN_BALANCE`（默认 20）。
+- 套餐外的额外用量（如 kimi 的 `Extra usage`）只展示、不警告——余额为 0 是常态，每次开 shell 都提一遍只是噪音。
+- 读不到上游、只有 magpie 本地缓存时，输出里会标注「缓存，数据可能过期」。
+- 查询失败（找不到 magpie / jq、输出不是合法 JSON）时静默退出，不打扰开 shell；只有 `--status` 会把原因打印出来。
+
+常用命令：
+
+```sh
+quota                                 # 额度概览（始终重新查询）
+quota check                           # 忽略缓存重新查一次，只在超阈值时打印警告
+bash scripts/quota-check.sh           # 默认模式：走缓存，超阈值才打印警告
+bash scripts/quota-check.sh --status  # 概览
+bash scripts/quota-check.sh --fresh   # 忽略缓存重新查一次
+bash scripts/quota-check.sh --status --no-color  # 强制无色（管道里默认就是无色）
+```
+
+`quota` 的概览按 provider 分组，窗口用 16 格进度条表示已用比例，颜色随严重程度变化（≥ 阈值红并标 ⚠、≥ 阈值 75% 黄、其余绿），重置时间后的括号里是相对时间：
+
+```
+magpie 额度概览 （警告阈值：窗口 ≥80% · 余额 <20）
+────────────────────────────────────────────────────────────
+Kimi Code
+  5 hours      ░░░░░░░░░░░░░░░░    0%  12-27 18:40 重置（3 小时 18 分后）
+  Month        █████████████░░░   81%  01-09 08:00 重置（12 天后）  ⚠
+  Extra usage  余额 0 CNY
+
+MiniMax (China)
+  5 hours      ░░░░░░░░░░░░░░░░    0%  12-27 20:18 重置（4 小时 56 分后）
+  7 days       ███░░░░░░░░░░░░░   21%  01-02 20:59 重置（6 天后）
+
+DeepSeek
+  余额         ¥66.44
+
+1 项超阈值 ⚠ · 3 个 provider
+```
+
+颜色只在 stdout 是终端时输出；`--no-color` 或环境变量 `NO_COLOR` 可关闭。
+
+阈值与缓存有效期都可用环境变量覆盖，例如 `QUOTA_WARN_PERCENT=90 QUOTA_MIN_BALANCE=50 quota check`；想长期生效就写进 `~/.config/fish/conf.d/local.fish`（该目录不入库）。
+
+不想在开 shell 时看到提示，注释掉 `fish/config.fish` 里的 `quota_warn` 一行即可；想要菜单栏常驻显示额度，另行执行 `magpie autostart on`。
 
 ## 🔄 更新与维护
 
