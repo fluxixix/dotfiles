@@ -180,8 +180,8 @@ rel_from_epoch() {
 }
 
 # 刻度进度条：$1 已用百分比
-# 每格 10%，用斜的粗格 ▰ / ▱ 表示——已用部分从绿经黄到红沿位置渐变，
-# 空槽是暗灰空心格；无色时同样靠形状区分（▰ 已用、▱ 空槽）
+# 每格 10%，用斜的粗格 ◢ / ◿ 表示（约占行高一半）——已用部分从绿经黄到红
+# 沿位置渐变，空槽是暗灰空心格；无色时同样靠形状区分（◢ 已用、◿ 空槽）
 bar_of() {
 	awk -v u="$1" -v w="$BAR_WIDTH" -v track="$TRACK_FG" -v colored="$COLORED" '
 	function mix(a, b, t) { return int(a + (b - a) * t + 0.5) }
@@ -202,10 +202,10 @@ bar_of() {
 		s = ""
 		for (i = 0; i < w; i++) {
 			if (colored == "1") {
-				if (i < f) s = s grad((w > 1 ? i / (w - 1) : 0)) "▰"
-				else s = s "\033[" track "m▱"
+				if (i < f) s = s grad((w > 1 ? i / (w - 1) : 0)) "◢"
+				else s = s "\033[" track "m◿"
 			} else {
-				s = s (i < f ? "▰" : "▱")
+				s = s (i < f ? "◢" : "◿")
 			}
 		}
 		if (colored == "1") s = s "\033[0m"
