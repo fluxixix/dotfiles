@@ -103,7 +103,7 @@ Homebrew 的 `magpie` Cask 只安装 `/Applications/magpie.app`，不提供命�
 | --- | --- |
 | [bat/](bat/) | bat 配置（默认 `--theme="Catppuccin Mocha"`，主题由 bat 内置提供） |
 | [btop/](btop/) | btop 资源监视器配置（`btop.conf`，greyscale 主题、`vim_keys`、预设布局） |
-| [fish/](fish/) | `config.fish`（环境变量、PATH、缩写、fzf、代理）、`functions/`（`u`、`y`、`proxy`、`unproxy`、`ripgrep_search`、`quota`、`quota_warn`、`usage`、`mh`、`mht`）、`secrets.example.fish` 模板与 `themes/`（Rosé Pine 主题）；`fish_plugins` 为 Fisher 插件清单 |
+| [fish/](fish/) | `config.fish`（环境变量、PATH、缩写、fzf、7890 在监听时自动挂终端代理）、`functions/`（`u`、`y`、`proxy`、`unproxy`、`px`、`ripgrep_search`、`quota`、`quota_warn`、`usage`、`mh`、`mht`、`mhs`）、`secrets.example.fish` 模板与 `themes/`（Rosé Pine 主题）；`fish_plugins` 为 Fisher 插件清单 |
 | [ghostty/](ghostty/) | Ghostty 终端配置（字体、主题、窗口、键位、剪贴板）与 `shaders/` 自定义光标着色器 |
 | [git/](git/) | 用户信息、Delta（含内联 `mellow-barbet` 主题）、同步策略与全局忽略（`config`、`ignore`） |
 | [kaku/](kaku/) | Kaku 终端的 Lua 配置（`kaku.lua`，WezTerm 兼容 API）；其余文件由 Kaku 托管，不入库 |
@@ -313,7 +313,9 @@ Kaku 同样整目录软链（`~/.config/kaku` → `kaku/`），但只有 `kaku.l
 | --- | --- |
 | `y` | 打开 Yazi，退出后切换到其中选定的目录 |
 | `u` | 统一更新全局工具、应用、tmux 与 Yazi 插件，并执行清理 |
-| `px` | 切换 Clash 代理环境变量（未开启则调用 `proxy`，已开启则调用 `unproxy`；`proxy` / `unproxy` 仍可直接使用） |
+| `proxy` | 开启终端代理环境变量（大小写 `http_proxy`/`https_proxy`/`all_proxy` 全设 + `NO_PROXY` 排除本机；`-q` 静默不打印；7890 没监听会先提示） |
+| `unproxy` | 关闭当前终端的代理（清掉 `proxy` 设的所有大小写变量，不影响 mihomo 后台进程） |
+| `px` | 切换终端代理环境变量（未开启则调用 `proxy`，已开启则调用 `unproxy`） |
 | `quota` | 查看 magpie 各 provider 的额度概览；`quota check` 忽略缓存重新查一次，只在超阈值时打印警告 |
 | `usage` | 查看 magpie 用量统计（tokens / 花费 / 模型 / agent / 每日趋势），可带 `today`、`7d`、`30d`、`all`、`--days N`、`--last 24h` |
 
@@ -500,6 +502,13 @@ curl -s "http://127.0.0.1:9090/proxies/PROXY/delay?url=http%3A%2F%2Fwww.gstatic.
 想要真正的桌面客户端（自带内核 + 界面 + 订阅管理），Homebrew 里有 `clash-verge-rev`、`clash-party`、`clash-mi`、`pluralplay-flclashx`；但它们自己管配置和端口，和仓库这份 `config.yaml` 是两套。
 
 首次运行会联网下载 GeoIP / GeoSite 数据。7890 被别的代理客户端占用时 mihomo 起不来，先退出它，或改 `mixed-port` 并同步改 `fish/functions/proxy.fish`。
+
+**mihomo 后台自启 ≠ 终端自动走代理**：LaunchAgent 只把代理服务跑在 `127.0.0.1:7890` 上（没开 TUN），终端命令靠 `http_proxy` 等环境变量找到它。现在 `fish/config.fish` 在交互式 shell 启动时会检测 7890 是否有进程监听，有就自动执行 `proxy -q`（不打印横幅）：
+
+- 新开的交互式 fish 默认就挂着代理；不需要时敲 `unproxy` 只关当前这个终端（`proxy` / `px` 可再打开）。
+- 大小写变量都会设（`curl` 只认小写 `http_proxy`、不认大写 `HTTP_PROXY`），同时设 `NO_PROXY=localhost,127.0.0.1,::1` 让本机服务直连。
+- 想让这台机器新开终端都不自动挂：在 fish 里执行 `set -U fish_auto_proxy 0`；恢复用 `set -U fish_auto_proxy 1`。
+- 非交互 shell（`fish -c ...` 脚本）不会自动挂，避免污染脚本环境。
 
 链路自检：`scripts/mihomo-selftest.sh` 把「钥匙串订阅 → `proxies.yaml` → `mihomo -t` → LaunchAgent → 控制器/面板 → 真实分流」整条链路跑一遍，逐项输出 `[✓]/[✗]` 并以非零码退出。默认只读，不改任何文件：
 

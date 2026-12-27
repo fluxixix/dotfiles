@@ -109,6 +109,12 @@ if status is-interactive
     # 额度提醒：开新 shell 时检查一次 magpie 额度（走缓存，不打网络、不拖慢启动）
     quota_warn
 
+    # 终端代理：本地 mihomo（7890）在监听时，新开终端默认挂上代理环境变量
+    # 当前终端临时关闭用 unproxy；想全局不自动挂：set -U fish_auto_proxy 0（恢复 set -U fish_auto_proxy 1）
+    if test "$fish_auto_proxy" != "0"; and lsof -nP -iTCP:7890 -sTCP:LISTEN >/dev/null 2>&1
+        proxy -q
+    end
+
 end
 
 
