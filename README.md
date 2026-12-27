@@ -466,7 +466,7 @@ mihomo -t -f ~/.config/mihomo/config.yaml                    # 只校验配置
 mihomo -d ~/.config/mihomo -f ~/.config/mihomo/config.yaml   # 前台运行
 ```
 
-Fish 里有快捷命令：`mh` 前台启动（7890 被别的程序占用会先提示），`mht` 只校验配置；额外参数会透传给 `mihomo`，例如 `mh -v`。
+Fish 里有快捷命令：`mh` 前台启动（7890 被别的程序占用会先提示），`mht` 只校验配置；额外参数会透传给 `mihomo`，例如 `mh -v`。`mhs` 跑 `scripts/mihomo-selftest.sh` 链路自检，参数同样透传，例如 `mhs --restart`。
 
 `scripts/mihomo-setup.sh` 会装一个 LaunchAgent（`~/Library/LaunchAgents/local.mihomo.plist`，`RunAtLoad` + `KeepAlive`）：开机自动用仓库这份配置起 mihomo，进程崩了会自动重启；日志在 `~/.config/mihomo/mihomo.log`（不入库）。手动控制：
 
