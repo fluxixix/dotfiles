@@ -102,7 +102,7 @@ Yazi 的插件与风味不在仓库内，`restore.sh` 会在 `brew bundle` 之�
 | [ghostty/](ghostty/) | Ghostty 终端配置（字体、主题、窗口、键位、剪贴板）与 `shaders/` 自定义光标着色器 |
 | [git/](git/) | 用户信息、Delta（含内联 `mellow-barbet` 主题）、同步策略与全局忽略（`config`、`ignore`） |
 | [npm/](npm/) | npm / pnpm 配置（`npmrc`，npmmirror 镜像与缓存路径） |
-| [nvim/](nvim/) | 基于 lazy.nvim 的 AstroNvim v5 配置（`init.lua`、`lua/`、`lazy-lock.json`） |
+| [nvim/](nvim/) | 基于 lazy.nvim 的 AstroNvim v7 配置（`init.lua`、`lua/`、`lazy-lock.json`） |
 | [pip/](pip/) | pip 配置（`pip.conf`，清华 PyPI 镜像） |
 | [scripts/](scripts/) | 部署与校验脚本（`setup.sh`、`restore.sh`、`ci-check.sh`、`check-brewfile.sh`）；`privacy-*.sh` 由 privacy.sexy 生成，不入库 |
 | [starship/](starship/) | Starship 提示符及各模块符号（`starship.toml`） |
@@ -121,7 +121,7 @@ Yazi 的插件与风味不在仓库内，`restore.sh` 会在 `brew bundle` 之�
 | Shell | Fish + Fisher 插件 | [fish/](fish/) |
 | 提示符 | Starship | [starship/](starship/) |
 | 多路复用 | tmux（前缀键 `Ctrl-A`）+ TPM | [tmux/](tmux/) |
-| 编辑器 | Neovim（AstroNvim v5，lazy.nvim 管理） | [nvim/](nvim/) |
+| 编辑器 | Neovim（AstroNvim v7，lazy.nvim 管理） | [nvim/](nvim/) |
 | 文件管理 | Yazi、bat | [yazi/](yazi/)、[bat/](bat/) |
 | 搜索 | fd + ripgrep + fzf（`Ctrl-G` 实时搜索） | [fish/functions/](fish/functions/) |
 | 版本控制 | git + Delta + gh | [git/](git/) |
@@ -213,7 +213,7 @@ flowchart LR
 | 帮助 / 按键列表 | `prefix ?` | — |
 | 跨 tmux 与 Neovim 移动 | `⌃h/j/k/l` | 由 `vim-tmux-navigator` 处理，不再绑定 `⌃←` / `⌃→` |
 
-### Neovim（AstroNvim v5）
+### Neovim（AstroNvim v7）
 
 `<leader>` 为 `Space`；自定义映射集中在 `nvim/lua/plugins/mappings.lua` 与 `yazi.lua`。
 

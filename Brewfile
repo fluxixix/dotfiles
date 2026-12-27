@@ -21,6 +21,7 @@ brew "shellcheck"
 brew "starship"
 brew "tailscale"
 brew "tmux"
+brew "tree-sitter-cli"
 brew "uv"
 brew "yazi"
 

@@ -47,7 +47,7 @@ return {
   },
   {
     -- Navigation is handled by vim-tmux-navigator; resize by <M-h/j/k/l> above.
-    "mrjones2014/smart-splits.nvim",
+    "smart-splits-nvim/smart-splits.nvim",
     enabled = false,
   },
 }
