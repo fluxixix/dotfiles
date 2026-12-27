@@ -28,6 +28,7 @@
 - [配置怎么落到 `~/.config`](#-配置怎么落到-config)
 - [快捷键总览](#️-快捷键总览)
 - [额度提醒](#-额度提醒)
+- [用量统计](#-用量统计)
 - [更新与维护](#-更新与维护)
 - [本地校验](#-本地校验)
 - [设计取舍](#-设计取舍)
@@ -101,14 +102,14 @@ Homebrew 的 `magpie` Cask 只安装 `/Applications/magpie.app`，不提供命�
 | --- | --- |
 | [bat/](bat/) | bat 配置（默认 `--theme="Catppuccin Mocha"`，主题由 bat 内置提供） |
 | [btop/](btop/) | btop 资源监视器配置（`btop.conf`，greyscale 主题、`vim_keys`、预设布局） |
-| [fish/](fish/) | `config.fish`（环境变量、PATH、缩写、fzf、代理）、`functions/`（`u`、`y`、`proxy`、`unproxy`、`ripgrep_search`、`quota`、`quota_warn`）、`secrets.example.fish` 模板与 `themes/`（Rosé Pine 主题）；`fish_plugins` 为 Fisher 插件清单 |
+| [fish/](fish/) | `config.fish`（环境变量、PATH、缩写、fzf、代理）、`functions/`（`u`、`y`、`proxy`、`unproxy`、`ripgrep_search`、`quota`、`quota_warn`、`usage`）、`secrets.example.fish` 模板与 `themes/`（Rosé Pine 主题）；`fish_plugins` 为 Fisher 插件清单 |
 | [ghostty/](ghostty/) | Ghostty 终端配置（字体、主题、窗口、键位、剪贴板）与 `shaders/` 自定义光标着色器 |
 | [git/](git/) | 用户信息、Delta（含内联 `mellow-barbet` 主题）、同步策略与全局忽略（`config`、`ignore`） |
 | [kaku/](kaku/) | Kaku 终端的 Lua 配置（`kaku.lua`，WezTerm 兼容 API）；其余文件由 Kaku 托管，不入库 |
 | [npm/](npm/) | npm / pnpm 配置（`npmrc`，npmmirror 镜像与缓存路径） |
 | [nvim/](nvim/) | 基于 lazy.nvim 的 AstroNvim v7 配置（`init.lua`、`lua/`、`lazy-lock.json`） |
 | [pip/](pip/) | pip 配置（`pip.conf`，清华 PyPI 镜像） |
-| [scripts/](scripts/) | 部署、校验与额度检查脚本（`setup.sh`、`restore.sh`、`ci-check.sh`、`check-brewfile.sh`、`quota-check.sh`）；`privacy-*.sh` 由 privacy.sexy 生成，不入库 |
+| [scripts/](scripts/) | 部署、校验与 magpie 展示脚本（`setup.sh`、`restore.sh`、`ci-check.sh`、`check-brewfile.sh`、`quota-check.sh`、`usage.sh`）；`privacy-*.sh` 由 privacy.sexy 生成，不入库 |
 | [starship/](starship/) | Starship 提示符及各模块符号（`starship.toml`） |
 | [tmux/](tmux/) | `tmux.conf`（前缀键、Catppuccin 状态栏、TPM 插件） |
 | [uv/](uv/) | uv 配置（`uv.toml`，清华 PyPI 镜像） |
@@ -312,6 +313,7 @@ Kaku 同样整目录软链（`~/.config/kaku` → `kaku/`），但只有 `kaku.l
 | `u` | 统一更新全局工具、应用、tmux 与 Yazi 插件，并执行清理 |
 | `px` | 切换 Clash 代理环境变量（未开启则调用 `proxy`，已开启则调用 `unproxy`；`proxy` / `unproxy` 仍可直接使用） |
 | `quota` | 查看 magpie 各 provider 的额度概览；`quota check` 忽略缓存重新查一次，只在超阈值时打印警告 |
+| `usage` | 查看 magpie 用量统计（tokens / 花费 / 模型 / agent / 每日趋势），可带 `today`、`7d`、`30d`、`all`、`--days N`、`--last 24h` |
 
 ### btop
 
@@ -331,7 +333,7 @@ Kaku 同样整目录软链（`~/.config/kaku` → `kaku/`），但只有 `kaku.l
 
 `scripts/quota-check.sh` 读取 `magpie quota --json`，在某个额度告急时往终端（stderr）打印一段警告，没有超阈值就什么都不输出。`fish/config.fish` 在交互式启动时调用 `quota_warn`，所以每次开新 shell 都会检查一次——不发系统通知、不装 launchd 任务。
 
-为了不拖慢开 shell，结果会缓存到 `~/.cache/magpie-quota/last`（首行是时间戳，其后是上次算出的警告正文），`QUOTA_MAX_AGE_MIN`（默认 30）分钟内直接复用、不打网络，过期才重新查询。
+为了不拖慢开 shell，结果会缓存到 `~/.cache/magpie-quota/last`（首行是时间戳，其后是 `magpie quota --json` 的原始输出），`QUOTA_MAX_AGE_MIN`（默认 30）分钟内直接复用、不打网络，过期才重新查询。缓存存的是原始数据、渲染每次重做，所以命中缓存时外观与实时查询完全一致。
 
 判定规则：
 
@@ -346,30 +348,44 @@ Kaku 同样整目录软链（`~/.config/kaku` → `kaku/`），但只有 `kaku.l
 ```sh
 quota                                 # 额度概览（始终重新查询）
 quota check                           # 忽略缓存重新查一次，只在超阈值时打印警告
+usage                                 # 近 30 天用量统计（见下一节）
 bash scripts/quota-check.sh           # 默认模式：走缓存，超阈值才打印警告
 bash scripts/quota-check.sh --status  # 概览
 bash scripts/quota-check.sh --fresh   # 忽略缓存重新查一次
 bash scripts/quota-check.sh --status --no-color  # 强制无色（管道里默认就是无色）
 ```
 
-`quota` 的概览按 provider 分组，窗口用 16 格进度条表示已用比例，颜色随严重程度变化（≥ 阈值红并标 ⚠、≥ 阈值 75% 黄、其余绿），重置时间后的括号里是相对时间：
+开 shell 时的告警长这样（进度条、颜色与概览一致，超阈值项标 ⚠）：
+
+```
+⚠ magpie 额度告急 （阈值：窗口 ≥80% · 余额 <20）
+  Kimi Code: Month     █████████████░░░   81%  剩 19%  01-09 08:00 重置（12 天后） ⚠
+```
+
+`quota` 的概览按 provider 分组，窗口用 16 格进度条表示已用比例，颜色随严重程度变化（≥ 阈值整行标红并带 ⚠、≥ 阈值 75% 黄、其余绿），重置时间后的括号里是相对时间，末尾附一段近 30 天用量小节：
 
 ```
 magpie 额度概览 （警告阈值：窗口 ≥80% · 余额 <20）
 ────────────────────────────────────────────────────────────
 Kimi Code
-  5 hours      ░░░░░░░░░░░░░░░░    0%  12-27 18:40 重置（3 小时 18 分后）
-  Month        █████████████░░░   81%  01-09 08:00 重置（12 天后）  ⚠
+  5 hours      ░░░░░░░░░░░░░░░░    0%  剩 100%  12-27 18:40 重置（3 小时 18 分后）
+  Month        █████████████░░░   81%  剩 19%  01-09 08:00 重置（12 天后）  ⚠
   Extra usage  余额 0 CNY
 
 MiniMax (China)
-  5 hours      ░░░░░░░░░░░░░░░░    0%  12-27 20:18 重置（4 小时 56 分后）
-  7 days       ███░░░░░░░░░░░░░   21%  01-02 20:59 重置（6 天后）
+  5 hours      ░░░░░░░░░░░░░░░░    0%  剩 100%  12-27 20:18 重置（4 小时 56 分后）
+  7 days       ████░░░░░░░░░░░░   28%  剩 72%  01-02 20:59 重置（6 天后）
 
 DeepSeek
   余额         ¥66.44
 
 1 项超阈值 ⚠ · 3 个 provider
+
+用量 · 近 30 天   1.1M tokens · 308 次 · ≈$2.65 · 缓存命中 97%
+  minimax-cn/minimax-m4     ████████████████   98%  $2.61
+  deepseek/deepseek-flash   █░░░░░░░░░░░░░░░    1%  $0.034
+  kimi/k3.2-flash           █░░░░░░░░░░░░░░░    0%  $0.0068
+  其余 1 个模型  $0.0003
 ```
 
 颜色只在 stdout 是终端时输出；`--no-color` 或环境变量 `NO_COLOR` 可关闭。
@@ -377,6 +393,44 @@ DeepSeek
 阈值与缓存有效期都可用环境变量覆盖，例如 `QUOTA_WARN_PERCENT=90 QUOTA_MIN_BALANCE=50 quota check`；想长期生效就写进 `~/.config/fish/conf.d/local.fish`（该目录不入库）。
 
 不想在开 shell 时看到提示，注释掉 `fish/config.fish` 里的 `quota_warn` 一行即可；想要菜单栏常驻显示额度，另行执行 `magpie autostart on`。
+
+## 📊 用量统计
+
+`scripts/usage.sh` 把 `magpie usage --csv`（读本地用量日志，不打网络）聚合成带占比条与颜色的表格。`usage` 是它的 Fish 包装，参数与 `magpie usage` 的窗口一致：
+
+```sh
+usage                # 近 30 天（默认）
+usage today          # 今天
+usage 7d             # 近 7 天
+usage all            # 全部
+usage --days 3       # 近 3 天
+usage --last 24h     # 最近 24 小时
+usage --compact      # 精简小节（quota 概览末尾那段就是它）
+usage --no-color     # 强制无色
+```
+
+输出包含：总计（tokens、调用数、花费、失败数、缓存命中率）、按花费降序的模型与 agent（占比条 + 花费 + tokens + 调用数），以及每日花费趋势（数据跨多天时才有）：
+
+```
+magpie 用量 · 近 30 天
+────────────────────────────────────────────────────────────
+1.1M tokens · 305 次调用 · ≈$2.59 · 3 次失败
+  in 808K · out 294K · cache read 23.8M · reasoning 184K · 缓存命中 97%
+
+模型（按花费）
+  minimax-cn/minimax-m4     ████████████████   98%     $2.55    924K   287 次
+  deepseek/deepseek-flash   █░░░░░░░░░░░░░░░    1%    $0.034    169K    11 次
+  kimi/k3.2-flash           █░░░░░░░░░░░░░░░    0%   $0.0068    8.2K     4 次
+
+Agent（按花费）
+  codex                ████████████████   99%     $2.56    1.1M   279 次
+  Kaku                 █░░░░░░░░░░░░░░░    1%    $0.029   28.4K    21 次
+
+每日花费（近 14 天）
+  ▁▂▃▁▁▂▅▇▃▂▁▁▂▃  12-14 → 12-27   最高 $0.95（12-26）
+```
+
+口径：tokens = input + output（与 `magpie usage` 的标题数字一致），花费是 `cost_usd` 求和，模型按 `provider/served_model` 聚合，缓存命中率 = cache read ÷ (cache read + input)。名称列宽随内容伸缩（20–34），颜色只在终端输出，`--no-color` 或 `NO_COLOR` 可关闭。
 
 ## 🔄 更新与维护
 
