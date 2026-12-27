@@ -103,7 +103,7 @@ Homebrew 的 `magpie` Cask 只安装 `/Applications/magpie.app`，不提供命�
 | --- | --- |
 | [bat/](bat/) | bat 配置（默认 `--theme="Catppuccin Mocha"`，主题由 bat 内置提供） |
 | [btop/](btop/) | btop 资源监视器配置（`btop.conf`，greyscale 主题、`vim_keys`、预设布局） |
-| [fish/](fish/) | `config.fish`（环境变量、PATH、缩写、fzf、代理）、`functions/`（`u`、`y`、`proxy`、`unproxy`、`ripgrep_search`、`quota`、`quota_warn`、`usage`）、`secrets.example.fish` 模板与 `themes/`（Rosé Pine 主题）；`fish_plugins` 为 Fisher 插件清单 |
+| [fish/](fish/) | `config.fish`（环境变量、PATH、缩写、fzf、代理）、`functions/`（`u`、`y`、`proxy`、`unproxy`、`ripgrep_search`、`quota`、`quota_warn`、`usage`、`mh`、`mht`）、`secrets.example.fish` 模板与 `themes/`（Rosé Pine 主题）；`fish_plugins` 为 Fisher 插件清单 |
 | [ghostty/](ghostty/) | Ghostty 终端配置（字体、主题、窗口、键位、剪贴板）与 `shaders/` 自定义光标着色器 |
 | [git/](git/) | 用户信息、Delta（含内联 `mellow-barbet` 主题）、同步策略与全局忽略（`config`、`ignore`） |
 | [kaku/](kaku/) | Kaku 终端的 Lua 配置（`kaku.lua`，WezTerm 兼容 API）；其余文件由 Kaku 托管，不入库 |
@@ -453,6 +453,8 @@ python3 scripts/sub2clash.py -o ~/.config/mihomo/proxies.yaml '<订阅地址>'
 mihomo -t -f ~/.config/mihomo/config.yaml                    # 只校验配置
 mihomo -d ~/.config/mihomo -f ~/.config/mihomo/config.yaml   # 前台运行
 ```
+
+Fish 里有快捷命令：`mh` 前台启动（7890 被别的程序占用会先提示），`mht` 只校验配置；额外参数会透传给 `mihomo`，例如 `mh -v`。
 
 控制 API 只监听本机 `127.0.0.1:9090`，网页面板（MetaCubeXD）解压在 `~/.config/mihomo/ui`（不入库）：浏览器打开 <http://127.0.0.1:9090/ui/> 就能像软件一样切节点、看连接、测延迟；首次进入若提示填后端地址，填 `http://127.0.0.1:9090`。面板重装：
 
