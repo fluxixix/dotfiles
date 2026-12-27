@@ -144,6 +144,24 @@ if brew trust --help >/dev/null 2>&1; then
 fi
 brew bundle --file="$DOTFILES_DIR/Brewfile"
 # ──────────────────────────────────────────────────
+# Magpie CLI
+# ──────────────────────────────────────────────────
+section "Magpie CLI"
+
+MAGPIE_APP_BIN="/Applications/magpie.app/Contents/MacOS/magpie"
+MAGPIE_BIN="$HOME/.local/bin/magpie"
+if [[ -x "$MAGPIE_APP_BIN" ]]; then
+	mkdir -p "$HOME/.local/bin"
+	if [[ -e "$MAGPIE_BIN" && ! -L "$MAGPIE_BIN" ]]; then
+		warn "$MAGPIE_BIN exists and is not a symlink, skipping"
+	else
+		ln -sfn "$MAGPIE_APP_BIN" "$MAGPIE_BIN"
+		info "Linked command $MAGPIE_BIN → $MAGPIE_APP_BIN"
+	fi
+else
+	warn "Magpie app not found at $MAGPIE_APP_BIN, skipping CLI link"
+fi
+# ──────────────────────────────────────────────────
 # Yazi plugins & flavors
 # ──────────────────────────────────────────────────
 section "Yazi packages"

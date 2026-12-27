@@ -69,6 +69,8 @@ end
 
 Yazi 的插件与风味不在仓库内，`restore.sh` 会在 `brew bundle` 之后自动执行 `ya pkg install` 恢复。
 
+Homebrew 的 `magpie` Cask 只安装 `/Applications/magpie.app`，不提供命令行入口；`restore.sh` 会在 `brew bundle` 之后把 `/Applications/magpie.app/Contents/MacOS/magpie` 软链接到 `~/.local/bin/magpie`（`~/.local/bin` 已在 Fish `PATH` 中），使 `magpie`、`magpie tui` 等命令可直接使用。
+
 敏感变量（如 API Key）放在 `~/.config/fish/conf.d/secrets.fish`（权限 `600`，已被 `.gitignore` 忽略，Fish 自动加载），仓库只保留 `fish/secrets.example.fish` 模板；`restore.sh` 会在该文件不存在时从模板创建并设为 `600`。
 
 国内网络 / 未配置 Clash 时：
@@ -137,12 +139,13 @@ flowchart TD
     B --> C["准备：创建 ~/.config 与 ~/.hushlogin"]
     C --> D["软链接 12 个配置目录到 ~/.config"]
     D --> E["brew trust + brew bundle --file=~/dotfiles/Brewfile"]
-    E --> F["ya pkg install 恢复 Yazi 插件"]
-    F --> G["克隆 TPM 并 install_plugins"]
-    G --> H["创建 secrets.fish 模板（600）"]
-    H --> I["写入 /etc/shells 并 chsh 切换 Fish"]
-    I --> J["引导 Fisher 并 fisher update"]
-    J --> Z["完成"]
+    E --> F["链接 magpie CLI 到 ~/.local/bin/magpie"]
+    F --> G["ya pkg install 恢复 Yazi 插件"]
+    G --> H["克隆 TPM 并 install_plugins"]
+    H --> I["创建 secrets.fish 模板（600）"]
+    I --> J["写入 /etc/shells 并 chsh 切换 Fish"]
+    J --> K["引导 Fisher 并 fisher update"]
+    K --> Z["完成"]
     style A fill:#4aae47,color:#fff
     style Z fill:#3d5a80,color:#fff
 ```
