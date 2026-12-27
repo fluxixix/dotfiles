@@ -454,6 +454,27 @@ mihomo -t -f ~/.config/mihomo/config.yaml                    # 只校验配置
 mihomo -d ~/.config/mihomo -f ~/.config/mihomo/config.yaml   # 前台运行
 ```
 
+控制 API 只监听本机 `127.0.0.1:9090`，网页面板（MetaCubeXD）解压在 `~/.config/mihomo/ui`（不入库）：浏览器打开 <http://127.0.0.1:9090/ui/> 就能像软件一样切节点、看连接、测延迟；首次进入若提示填后端地址，填 `http://127.0.0.1:9090`。面板重装：
+
+```sh
+mkdir -p ~/.config/mihomo/ui
+curl -L https://github.com/MetaCubeX/metacubexd/releases/latest/download/compressed-dist.tgz | tar xz -C ~/.config/mihomo/ui
+```
+
+不想开浏览器时直接用 API：
+
+```sh
+curl -s http://127.0.0.1:9090/proxies/PROXY | jq '{now, nodes: (.all | length)}'   # 当前节点
+curl -X PUT -H 'Content-Type: application/json' -d '{"name":"香港Y01"}' \
+  http://127.0.0.1:9090/proxies/PROXY                                           # 切节点
+curl -X PATCH -H 'Content-Type: application/json' -d '{"mode":"global"}' \
+  http://127.0.0.1:9090/configs                                                  # rule / global / direct
+curl -s http://127.0.0.1:9090/connections | jq '.connections | length'            # 当前连接数
+curl -s "http://127.0.0.1:9090/proxies/PROXY/delay?url=http%3A%2F%2Fwww.gstatic.com%2Fgenerate_204&timeout=5000"  # 延迟
+```
+
+想要真正的桌面客户端（自带内核 + 界面 + 订阅管理），Homebrew 里有 `clash-verge-rev`、`clash-party`、`clash-mi`、`pluralplay-flclashx`；但它们自己管配置和端口，和仓库这份 `config.yaml` 是两套。
+
 首次运行会联网下载 GeoIP / GeoSite 数据。7890 被别的代理客户端占用时 mihomo 起不来，先退出它，或改 `mixed-port` 并同步改 `fish/functions/proxy.fish`。
 
 ## 🔄 更新与维护

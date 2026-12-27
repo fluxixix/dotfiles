@@ -11,8 +11,10 @@ mode: rule          # rule（按规则）/ global（全局代理）/ direct（�
 log-level: info
 ipv6: false
 
-# 需要面板或用 API 切换 mode 时再打开：
-# external-controller: 127.0.0.1:9090
+# 控制 API（只监听本机）：切节点 / 切 mode / 看连接，也可以挂网页面板
+external-controller: 127.0.0.1:9090
+# 网页面板（metacubexd，解压到 ~/.config/mihomo/ui）：http://127.0.0.1:9090/ui/
+external-ui: ui
 
 # Geo 数据默认从 GitHub raw 拉，国内常超时；走 ghproxy 镜像（与 setup.sh / restore.sh 一致）
 geox-url:
