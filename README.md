@@ -456,6 +456,16 @@ mihomo -d ~/.config/mihomo -f ~/.config/mihomo/config.yaml   # 前台运行
 
 Fish 里有快捷命令：`mh` 前台启动（7890 被别的程序占用会先提示），`mht` 只校验配置；额外参数会透传给 `mihomo`，例如 `mh -v`。
 
+`restore.sh` 会装一个 LaunchAgent（`~/Library/LaunchAgents/local.mihomo.plist`，`RunAtLoad` + `KeepAlive`）：开机自动用仓库这份配置起 mihomo，进程崩了会自动重启；日志在 `~/.config/mihomo/mihomo.log`（不入库）。手动控制：
+
+```sh
+launchctl kickstart -k "gui/$(id -u)/local.mihomo"                          # 重启
+launchctl bootout "gui/$(id -u)/local.mihomo"                               # 停掉（重启后仍会自启）
+launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/local.mihomo.plist  # 重新加载
+```
+
+自启后 7890 一直被占着，`mh` 会提示端口被占用——想手动前台跑就先 `bootout`。端口被别的程序占着时，agent 的 mihomo 会启动但绑不上端口（日志里是 `address already in use`），而且不会自己退出。
+
 控制 API 只监听本机 `127.0.0.1:9090`，网页面板（MetaCubeXD）解压在 `~/.config/mihomo/ui`（不入库）：浏览器打开 <http://127.0.0.1:9090/ui/> 就能像软件一样切节点、看连接、测延迟；首次进入若提示填后端地址，填 `http://127.0.0.1:9090`。面板重装：
 
 ```sh
