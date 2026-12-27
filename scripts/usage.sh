@@ -127,7 +127,7 @@ fi
 printf '%s\n' "$CSV" | awk -v color="$COLOR" -v compact="$COMPACT" -v label="$WINDOW_LABEL" '
 BEGIN {
 	FS = ","
-	BW = 16
+	BW = 10
 	RULE = "────────────────────────────────────────────────────────────"
 	c_off = ""; c_bold = ""; c_dim = ""; c_cyan = ""; c_yel = ""; c_red = ""
 	colored = (color == "1")
@@ -135,7 +135,7 @@ BEGIN {
 	if (color == "1") {
 		c_off = "\033[0m"; c_bold = "\033[1m"; c_dim = "\033[2m"
 		c_cyan = "\033[36m"; c_yel = "\033[33m"; c_red = "\033[31m"
-		# 占比条一格一道斜线：已用部分青→蓝渐变，空槽暗灰
+		# 占比条每格 10%：已用格青→蓝渐变，空槽暗灰
 		track_fg = "\033[38;5;240m"
 	}
 	calls = 0; tin = 0; tout = 0; tcw = 0; tcr = 0; treas = 0; cost = 0; errors = 0
@@ -173,10 +173,10 @@ function bar(share,    f, s, i) {
 	s = ""
 	for (i = 0; i < BW; i++) {
 		if (colored) {
-			if (i < f) s = s grad((BW > 1 ? i / (BW - 1) : 0)) "╱"
-			else s = s track_fg "╱"
+			if (i < f) s = s grad((BW > 1 ? i / (BW - 1) : 0)) "▰"
+			else s = s track_fg "▱"
 		} else {
-			s = s (i < f ? "╱" : "·")
+			s = s (i < f ? "▰" : "▱")
 		}
 	}
 	if (colored) s = s "\033[0m"
@@ -266,8 +266,6 @@ END {
 		for (i = 1; i <= shown; i++) {
 			k = mk[i]
 			share = (cost > 0 ? mm[k] / cost : 0)
-			# 行间留空行，否则相邻的背景色条会连成一块
-			if (i > 1) printf "\n"
 			printf "  %s %s %4s%%  %s%s%s\n",
 				pad(k, mw), bar(share), sprintf("%.0f", share * 100),
 				c_yel, fmt_cost(mm[k]), c_off
@@ -281,7 +279,6 @@ END {
 			# 「其余 N 个模型」的显示宽度 = 12 + N 的位数（5 个汉字 + 2 个空格）
 			need = mw - (12 + length(cnt))
 			while (need-- > 0) lbl = lbl " "
-			printf "\n"
 			printf "  %s%s%s %s %4s%%  %s%s%s\n",
 				c_dim, lbl, c_off, bar(rshare), sprintf("%.0f", rshare * 100),
 				c_yel, fmt_cost(rest), c_off
@@ -308,7 +305,6 @@ END {
 	for (i = 1; i <= nm; i++) {
 		k = mk[i]
 		share = (cost > 0 ? mm[k] / cost : 0)
-		if (i > 1) printf "\n"
 		printf "  %s %s %4s%%  %s%8s%s %s%7s%s %s%5d 次%s\n",
 			pad(k, mw), bar(share), sprintf("%.0f", share * 100),
 			c_yel, fmt_cost(mm[k]), c_off,
@@ -320,7 +316,6 @@ END {
 	for (i = 1; i <= na; i++) {
 		k = ak[i]
 		share = (cost > 0 ? am[k] / cost : 0)
-		if (i > 1) printf "\n"
 		printf "  %s %s %4s%%  %s%8s%s %s%7s%s %s%5d 次%s\n",
 			pad(k, aw), bar(share), sprintf("%.0f", share * 100),
 			c_yel, fmt_cost(am[k]), c_off,

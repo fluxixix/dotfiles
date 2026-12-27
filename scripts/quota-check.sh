@@ -39,7 +39,7 @@ CACHE_FILE="$CACHE_DIR/last"
 # 字段分隔符：不能用 tab（read 会把连续的 IFS 空白折叠，空字段就丢了）
 SEP=$'\x1f'
 
-BAR_WIDTH=16
+BAR_WIDTH=10
 RULE="────────────────────────────────────────────────────────────"
 
 MODE="warn"
@@ -110,7 +110,7 @@ init_colors() {
 		C_RED=$'\033[31m'
 		C_YEL=$'\033[33m'
 		C_GRN=$'\033[32m'
-		# 进度条一格一道斜线：已用部分沿位置渐变（绿→黄→红），空槽暗灰
+		# 进度条每格 10%：已用格沿位置渐变（绿→黄→红），空槽暗灰
 		TRACK_FG="38;5;240"
 	else
 		COLORED=0
@@ -180,8 +180,8 @@ rel_from_epoch() {
 }
 
 # 刻度进度条：$1 已用百分比
-# 一格一道斜线（╱）——已用部分从绿经黄到红沿位置渐变，空槽暗灰；
-# 无色时已用格是 ╱、空槽是 ·
+# 每格 10%，用斜的粗格 ▰ / ▱ 表示——已用部分从绿经黄到红沿位置渐变，
+# 空槽是暗灰空心格；无色时同样靠形状区分（▰ 已用、▱ 空槽）
 bar_of() {
 	awk -v u="$1" -v w="$BAR_WIDTH" -v track="$TRACK_FG" -v colored="$COLORED" '
 	function mix(a, b, t) { return int(a + (b - a) * t + 0.5) }
@@ -202,10 +202,10 @@ bar_of() {
 		s = ""
 		for (i = 0; i < w; i++) {
 			if (colored == "1") {
-				if (i < f) s = s grad((w > 1 ? i / (w - 1) : 0)) "╱"
-				else s = s "\033[" track "m╱"
+				if (i < f) s = s grad((w > 1 ? i / (w - 1) : 0)) "▰"
+				else s = s "\033[" track "m▱"
 			} else {
-				s = s (i < f ? "╱" : "·")
+				s = s (i < f ? "▰" : "▱")
 			}
 		}
 		if (colored == "1") s = s "\033[0m"
