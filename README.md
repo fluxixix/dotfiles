@@ -222,6 +222,7 @@ flowchart LR
 | 打开 Yazi（当前文件位置） | `<leader>yy` | 普通 / 可视模式 |
 | 打开 Yazi（cwd） | `<leader>yc` | 在 Neovim 工作目录打开 |
 | 恢复上次 Yazi 会话 | `<leader>yr` | 切换回最后一次 Yazi 会话 |
+| 切换 Markdown 渲染预览 | `<leader>mp` | 仅 Markdown 文件生效；普通模式渲染，插入模式自动显示原文 |
 | 上下分屏 / 左右分屏 | `<leader>-` / `<leader>\|` | 符号对应分隔线 |
 | 窗口焦点 | `⌃h/j/k/l` | 在 Neovim 分屏与 tmux pane 间移动 |
 | 调整分屏大小 | `⌥h/j/k/l` | 四个方向一致；支持计数，如 `2⌥l` |

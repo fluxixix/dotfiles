@@ -25,6 +25,17 @@ return {
           -- Yazi group (mappings are defined in yazi.lua)
           ["<Leader>y"] = { desc = "Yazi" },
 
+          -- Markdown preview toggle (only active in Markdown buffers)
+          ["<Leader>mp"] = {
+            function()
+              if vim.bo.filetype == "markdown" or vim.bo.filetype == "markdown.mdx" then
+                local ok, render_markdown = pcall(require, "render-markdown")
+                if ok then render_markdown.buf_toggle() end
+              end
+            end,
+            desc = "Toggle Markdown render",
+          },
+
           -- Splits: symbols match the divider
           ["<Leader>-"] = { "<Cmd>split<CR>", desc = "Horizontal Split" },
           ["<Leader>|"] = { "<Cmd>vsplit<CR>", desc = "Vertical Split" },
