@@ -54,21 +54,18 @@ clipboard-trim-trailing-spaces = true
 # -------------------------------------------------- #
 # Quick-terminal
 # -------------------------------------------------- #
-keybind                           = global:control+shift+opt+t=toggle_quick_terminal
+keybind                           = global:ctrl+alt+t=toggle_quick_terminal
 quick-terminal-position           = center
 quick-terminal-size               = 60%,70%
 quick-terminal-animation-duration = 0.1
 # -------------------------------------------------- #
 # Keybinding
 # -------------------------------------------------- #
-# new window
+# new split
 keybind = super+shift+h=new_split:left
 keybind = super+shift+j=new_split:down
 keybind = super+shift+k=new_split:up
 keybind = super+shift+l=new_split:right
-
-# fullscreen
-keybind = ctrl+f=toggle_split_zoom
 
 # focus
 keybind = ctrl+shift+h=goto_split:left
@@ -76,9 +73,22 @@ keybind = ctrl+shift+j=goto_split:down
 keybind = ctrl+shift+k=goto_split:up
 keybind = ctrl+shift+l=goto_split:right
 
-# resize
-keybind = ctrl+shift+equal=equalize_splits
-keybind = ctrl+alt+h=resize_split:left,10
-keybind = ctrl+alt+j=resize_split:down,10
-keybind = ctrl+alt+k=resize_split:up,10
-keybind = ctrl+alt+l=resize_split:right,10
+# resize / equalize
+keybind = alt+shift+h=resize_split:left,10
+keybind = alt+shift+j=resize_split:down,10
+keybind = alt+shift+k=resize_split:up,10
+keybind = alt+shift+l=resize_split:right,10
+keybind = alt+shift+equal=equalize_splits
+
+# remove superseded defaults so each action has one binding
+keybind = super+d=unbind
+keybind = super+shift+d=unbind
+keybind = super+alt+arrow_up=unbind
+keybind = super+alt+arrow_down=unbind
+keybind = super+alt+arrow_left=unbind
+keybind = super+alt+arrow_right=unbind
+keybind = super+ctrl+arrow_up=unbind
+keybind = super+ctrl+arrow_down=unbind
+keybind = super+ctrl+arrow_left=unbind
+keybind = super+ctrl+arrow_right=unbind
+keybind = super+ctrl+==unbind

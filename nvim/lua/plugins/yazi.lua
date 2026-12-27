@@ -9,21 +9,20 @@ return {
   keys = {
     -- 👇 in this section, choose your own keymappings!
     {
-      "<leader>-",
+      "<leader>yy",
       mode = { "n", "v" },
       "<cmd>Yazi<cr>",
-      desc = "Open yazi at the current file",
+      desc = "Open Yazi at the current file",
     },
     {
-      -- Open in the current working directory
-      "<leader>cw",
+      "<leader>yc",
       "<cmd>Yazi cwd<cr>",
-      desc = "Open the file manager in nvim's working directory",
+      desc = "Open Yazi in nvim's working directory",
     },
     {
-      "<c-up>",
+      "<leader>yr",
       "<cmd>Yazi toggle<cr>",
-      desc = "Resume the last yazi session",
+      desc = "Resume the last Yazi session",
     },
   },
   ---@type YaziConfig | {}

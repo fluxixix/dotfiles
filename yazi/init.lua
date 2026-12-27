@@ -4,6 +4,11 @@ require("full-border"):setup({
 	type = ui.Border.ROUNDED,
 })
 
+-- smart-enter: Enter the child directory, or open the file
+require("smart-enter"):setup({
+	open_multi = true,
+})
+
 -- git
 th.git = th.git or {}
 th.git.modified = ui.Style():fg("blue")

@@ -26,7 +26,7 @@
 - [技术栈](#-技术栈)
 - [部署流程](#-部署流程)
 - [配置怎么落到 `~/.config`](#-配置怎么落到-config)
-- [常用操作](#️-常用操作)
+- [快捷键总览](#️-快捷键总览)
 - [更新与维护](#-更新与维护)
 - [本地校验](#-本地校验)
 - [设计取舍](#-设计取舍)
@@ -172,9 +172,104 @@ flowchart LR
 
 这样改配置就是改仓库文件，`git status` 立刻能看到改动；反过来 `git pull` 之后也无需重新部署。
 
-## ⌨️ 常用操作
+## ⌨️ 快捷键总览
 
-以下缩写定义在 Fish 的 `config.fish` 中：
+修饰键记号：`⌘` = Command，`⌃` = Control，`⌥` = Option/Alt，`⇧` = Shift；Neovim 的前缀 `<leader>` 为 `Space`。各应用统一围绕 Vim 的 `h/j/k/l` 方向体系：终端分屏、tmux、Neovim 与 Yazi 尽量保持同一方向语义。下表只列自定义与高频默认键位，完整列表见 Ghostty 默认键位、tmux `prefix ?`、Neovim `<leader>fk`（which-key）和 Yazi `~` / `F1` 帮助。
+
+### Ghostty
+
+| 操作 | 键位 | 说明 |
+| --- | --- | --- |
+| 新建分屏 | `⌘⇧h/j/k/l` | 左 / 下 / 上 / 右新建分屏 |
+| 切换分屏焦点 | `⌃⇧h/j/k/l` | 向对应方向的分屏移动 |
+| 调整分屏大小 | `⌥⇧h/j/k/l` | 与焦点移动同一方向体系，每次调整 10 |
+| 均分分屏 | `⌥⇧=` | 与 resize 使用同一组修饰键 |
+| 最大化 / 还原分屏 | `⌘⇧Enter` | Ghostty 默认的 split zoom |
+| 全局 Quick Terminal | `⌃⌥T` | 任意应用中唤起；`global` 级别 |
+| 新建标签 / 关闭标签 | `⌘T` / `⌘W` | 关闭当前终端 surface |
+| 标签切换 | `⌘⇧[` / `⌘⇧]`，`⌘1`–`⌘9` | 前后标签 / 跳到指定标签 |
+| 新建窗口 / 关闭窗口 | `⌘N` / `⌘⇧W` | — |
+| 搜索 / 退出搜索 | `⌘F` / `⌘⇧F` | 终端内容搜索 |
+| 全屏 | `⌘⌃F` | — |
+| 命令面板 | `⌘⇧P` | — |
+| 打开 / 重载配置 | `⌘,` / `⌘⇧,` | 重载后新键位立即生效 |
+
+已用 `unbind` 清掉被替代的默认分屏键：`⌘D`、`⌘⇧D`、`⌘⌥方向键`、`⌘⌃方向键`、`⌘⌃=`；并移除了 `⌃F` 的 zoom 绑定，保证每个分屏动作只有一套入口，且 `⌃F` / `⌃⌥L` 不再被终端截获。
+
+### tmux
+
+前缀键为 `⌃A`（连按两次 `⌃A` 向当前程序发送字面 `⌃A`）。
+
+| 操作 | 键位 | 说明 |
+| --- | --- | --- |
+| 左右分屏 | `prefix \|` | 竖线对应垂直分隔线，继承当前 pane 路径 |
+| 上下分屏 | `prefix -` | 横线对应水平分隔线，继承当前 pane 路径 |
+| 新建窗口 | `prefix c` | 继承当前 pane 路径 |
+| 调整大小模式 | `prefix r` → `h/j/k/l` | 进入时显示提示；`q` 或 `Esc` 退出 |
+| 重载配置 | `prefix R` | `source-file` 当前 `tmux.conf` |
+| 缩放 / 关闭 pane | `prefix z` / `prefix x` | — |
+| 关闭窗口 | `prefix &` | — |
+| 复制模式 / 粘贴 | `prefix [` / `prefix ]` | 复制模式为 vi 键位：`v` 选择、`⌃V` 矩形选择、`y` 复制 |
+| 帮助 / 按键列表 | `prefix ?` | — |
+| 跨 tmux 与 Neovim 移动 | `⌃h/j/k/l` | 由 `vim-tmux-navigator` 处理，不再绑定 `⌃←` / `⌃→` |
+
+### Neovim（AstroNvim v5）
+
+`<leader>` 为 `Space`；自定义映射集中在 `nvim/lua/plugins/mappings.lua` 与 `yazi.lua`。
+
+| 操作 | 键位 | 说明 |
+| --- | --- | --- |
+| 打开 Yazi（当前文件位置） | `<leader>yy` | 普通 / 可视模式 |
+| 打开 Yazi（cwd） | `<leader>yc` | 在 Neovim 工作目录打开 |
+| 恢复上次 Yazi 会话 | `<leader>yr` | 切换回最后一次 Yazi 会话 |
+| 上下分屏 / 左右分屏 | `<leader>-` / `<leader>\|` | 符号对应分隔线 |
+| 窗口焦点 | `⌃h/j/k/l` | 在 Neovim 分屏与 tmux pane 间移动 |
+| 调整分屏大小 | `⌥h/j/k/l` | 四个方向一致；支持计数，如 `2⌥l` |
+| 上一个 / 下一个 buffer | `H` / `L` | 支持计数；AstroNvim 默认的 `[b` / `]b` 同样可用 |
+| 选择 buffer / 关闭 buffer | `<leader>bb` / `<leader>c` | `<leader>C` 强制关闭 |
+| 保存 / 退出 | `<leader>w` / `<leader>q` | `<leader>Q` 退出全部 |
+| 查找文件 / 键位 / 当前词 | `<leader>ff` / `<leader>fk` / `<leader>fc` | which-key 可发现全部 `<leader>` 分组 |
+| 文件浏览器 / 切换注释 | `<leader>e` / `<leader>/` | 默认 Neotree 与注释映射 |
+| 切换终端 | `⌃'` | AstroNvim 默认 `ToggleTerm` |
+
+`⌃←/→/↑/↓` 已显式解除映射，分别交还系统与常规窗口行为；Yazi 入口统一在 `<leader>y` 分组，避免与分屏操作混用。
+
+### Yazi
+
+只覆盖了 `l` 为 `smart-enter`（目录进入 / 文件打开），其余沿用 Yazi 默认。`smart-enter` 已开启 `open_multi`：有选中文件时 `l` 与 `Enter` 一样打开全部选中项，无选中时打开 hovered 文件。
+
+| 操作 | 键位 | 说明 |
+| --- | --- | --- |
+| 导航 | `h` / `j` / `k` / `l` | 父目录 / 下 / 上 / smart-enter |
+| 目录历史 | `H` / `L` | 后退 / 前进目录 |
+| 列表首尾 / 翻页 | `gg` / `G`，`⌃u` / `⌃d`，`⌃b` / `⌃f` | 顶部 / 底部、半页、整页 |
+| 打开 | `Enter` / `o` / `O` | 打开选中项 / 打开 / 交互式选择打开方式 |
+| 选中 | `Space` / `⌃A` / `⌃R` / `v` / `V` | 切换并下移 / 全选 / 反选 / 可视模式 / 反向可视 |
+| 复制 / 剪切 / 粘贴 | `y` / `x` / `p`，`P` | `P` 为覆盖粘贴 |
+| 垃圾箱 / 永久删除 | `d` / `D` | — |
+| 新建 / 重命名 | `a` / `r` | 新建时以 `/` 结尾创建目录 |
+| 搜索名称 / 内容 | `s` / `S` | 分别调用 `fd` / `rg` |
+| 查找 | `/` / `?`，`n` / `N` | 查找下一个 / 上一个及其跳转 |
+| 过滤 | `f` | 按文件名过滤当前列表 |
+| 隐藏文件 | `.` | 切换显示隐藏文件 |
+| 标签 | `t t` 新建，`[` / `]` 切换，`1`–`9` 直达 | `w` 打开任务管理器 |
+| 帮助 / 退出 | `~` 或 `F1` / `q` | `Q` 退出且不输出 cwd 文件，`⌃C` 关闭标签 |
+
+### Fish / fzf
+
+| 操作 | 键位 | 说明 |
+| --- | --- | --- |
+| Ripgrep 实时搜索 | `⌃G` | 调用 `ripgrep_search`，用 ripgrep + fzf 搜索当前目录 |
+| 在编辑器中打开匹配 | `⌃O`（fzf 内） | 以 `$EDITOR +行号 文件` 打开，默认 Neovim |
+| fzf.fish 目录 / Git 历史 | `⌃⌥F` / `⌃⌥L` | 默认绑定，同时覆盖 default 与 insert 模式 |
+| fzf.fish Git 状态 / 进程 | `⌃⌥S` / `⌃⌥P` | 默认绑定 |
+| fzf.fish 历史 / 变量 | `⌃R` / `⌃V` | 默认绑定 |
+
+`⌃G` 定义在 `fish/config.fish` 的 `fish_user_key_bindings` 中；`⌃⌥L` 与 `⌃F` 已不再被 Ghostty 拦截。
+
+#### Fish 缩写与函数
+
+缩写定义在 `fish/config.fish` 中：
 
 | 缩写 | 展开为 |
 | --- | --- |
@@ -197,17 +292,28 @@ flowchart LR
 | `ts` / `tls` / `tn` / `tk` / `ta` | `tmux source-file ~/.config/tmux/tmux.conf` / `tmux ls` / `tmux new -s` / `tmux kill-session -t` / `tmux attach` |
 | `trw` / `trs` | `tmux rename-window` / `tmux rename-session` |
 | `yau` / `yaa` / `yad` / `yal` | `ya pkg upgrade` / `ya pkg add` / `ya pkg delete` / `ya pkg list` |
-| 函数 `px` | 切换 Clash 代理环境变量（未开启则调用 `proxy`，已开启则调用 `unproxy`；`proxy` / `unproxy` 仍可直接使用） |
 
-函数与按键：
+函数：
 
-| 命令 / 按键 | 功能 |
+| 命令 | 功能 |
 | --- | --- |
 | `y` | 打开 Yazi，退出后切换到其中选定的目录 |
-| `Ctrl-G` | 调用 `ripgrep_search`，用 ripgrep 和 fzf 实时搜索；`Ctrl-O` 在编辑器（`$EDITOR`，默认 nvim）中打开匹配位置 |
 | `u` | 统一更新全局工具、应用、tmux 与 Yazi 插件，并执行清理 |
+| `px` | 切换 Clash 代理环境变量（未开启则调用 `proxy`，已开启则调用 `unproxy`；`proxy` / `unproxy` 仍可直接使用） |
 
-tmux 以前缀键 `Ctrl-A` 为主：`=` / `-` 水平/垂直分屏，`c` 新建窗口，`r` 进入调整大小模式后按 `h/j/k/l` 调整、`q` 或 `Escape` 退出，`R` 重新加载配置。鼠标已启用，窗口与窗格序号从 1 开始。
+### btop
+
+`btop.conf` 开启 `vim_keys = true`，与 Vim / Yazi 的 `h/j/k/l` 保持一致。
+
+| 操作 | 键位 | 说明 |
+| --- | --- | --- |
+| 列表导航 | `h/j/k/l`（或方向键） | 左 / 下 / 上 / 右 |
+| 首尾跳转 | `g` / `G` | 顶部 / 底部 |
+| 帮助 / 结束进程 | `H` / `K` | 需按住 Shift，因为 `h` / `k` 在 `vim_keys` 下用于导航 |
+| 主菜单 / 切换预设 | `m` / `p` | — |
+| 退出 | `q` | — |
+
+> 说明：本仓库只管理上述终端与命令行应用的配置；通过 `Brewfile` 安装的 GUI 应用快捷键以及 macOS 系统级快捷键不在仓库内。
 
 ## 🔄 更新与维护
 
