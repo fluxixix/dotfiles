@@ -111,7 +111,7 @@ Homebrew 的 `magpie` Cask 只安装 `/Applications/magpie.app`，不提供命�
 | [npm/](npm/) | npm / pnpm 配置（`npmrc`，npmmirror 镜像与缓存路径） |
 | [nvim/](nvim/) | 基于 lazy.nvim 的 AstroNvim v7 配置（`init.lua`、`lua/`、`lazy-lock.json`） |
 | [pip/](pip/) | pip 配置（`pip.conf`，清华 PyPI 镜像） |
-| [scripts/](scripts/) | 部署、校验与 magpie 展示脚本（`setup.sh`、`restore.sh`、`ci-check.sh`、`check-brewfile.sh`、`quota-check.sh`、`usage.sh`）；`privacy-*.sh` 由 privacy.sexy 生成，不入库 |
+| [scripts/](scripts/) | 部署、校验、代理与 magpie 展示脚本（`setup.sh`、`restore.sh`、`ci-check.sh`、`check-brewfile.sh`、`mihomo-setup.sh`、`sub2clash.py`、`quota-check.sh`、`usage.sh`）；`privacy-*.sh` 由 privacy.sexy 生成，不入库 |
 | [starship/](starship/) | Starship 提示符及各模块符号（`starship.toml`） |
 | [tmux/](tmux/) | `tmux.conf`（前缀键、Catppuccin 状态栏、TPM 插件） |
 | [uv/](uv/) | uv 配置（`uv.toml`，清华 PyPI 镜像） |
@@ -441,11 +441,14 @@ Agent（按花费）
 
 `mihomo/` 是 mihomo（Clash Meta 内核）的基础配置，`~/.config/mihomo` 整目录软链到仓库。规则是**国内直连 + 其余兜底走代理**：`GEOSITE,cn` / `GEOIP,cn` 走 `DIRECT`，`MATCH,PROXY` 兜底；`PROXY` 是 `select` 分组，节点全部来自 `proxies.yaml`。端口 `mixed-port: 7890`，与 fish 的 `proxy` / `px` / `unproxy` 对应。
 
-节点文件 `proxies.yaml` 不入库（含节点凭证），由 `scripts/sub2clash.py` 从订阅转换生成：
+节点文件 `proxies.yaml` 不入库（含节点凭证）。`scripts/mihomo-setup.sh`（`restore.sh` 会调用它，也可以单独跑）的逻辑是：已有 `proxies.yaml` 就直接用，没有就从 Keychain 取订阅链接生成。订阅链接只存本机钥匙串，不进仓库：
 
 ```sh
-python3 scripts/sub2clash.py -o ~/.config/mihomo/proxies.yaml '<订阅地址>'
+security add-generic-password -U -s mihomo-sub -a "$USER" -w -T /usr/bin/security   # 一次性存入（会提示输入）
+bash scripts/mihomo-setup.sh                                                        # 生成 proxies.yaml + 装/刷新自启
 ```
+
+手动生成也行：`python3 scripts/sub2clash.py -o ~/.config/mihomo/proxies.yaml '<订阅链接>'`。
 
 校验与运行（手动前台跑；`brew services start mihomo` 用的是 Homebrew 自带的那份配置，不是这份）：
 
@@ -456,7 +459,7 @@ mihomo -d ~/.config/mihomo -f ~/.config/mihomo/config.yaml   # 前台运行
 
 Fish 里有快捷命令：`mh` 前台启动（7890 被别的程序占用会先提示），`mht` 只校验配置；额外参数会透传给 `mihomo`，例如 `mh -v`。
 
-`restore.sh` 会装一个 LaunchAgent（`~/Library/LaunchAgents/local.mihomo.plist`，`RunAtLoad` + `KeepAlive`）：开机自动用仓库这份配置起 mihomo，进程崩了会自动重启；日志在 `~/.config/mihomo/mihomo.log`（不入库）。手动控制：
+`scripts/mihomo-setup.sh` 会装一个 LaunchAgent（`~/Library/LaunchAgents/local.mihomo.plist`，`RunAtLoad` + `KeepAlive`）：开机自动用仓库这份配置起 mihomo，进程崩了会自动重启；日志在 `~/.config/mihomo/mihomo.log`（不入库）。手动控制：
 
 ```sh
 launchctl kickstart -k "gui/$(id -u)/local.mihomo"                          # 重启

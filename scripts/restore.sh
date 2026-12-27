@@ -144,51 +144,12 @@ if brew trust --help >/dev/null 2>&1; then
 fi
 brew bundle --file="$DOTFILES_DIR/Brewfile"
 # ──────────────────────────────────────────────────
-# mihomo LaunchAgent（开机自启，跑仓库这份配置）
+# mihomo（节点文件 + 开机自启）
 # ──────────────────────────────────────────────────
-section "mihomo LaunchAgent"
+section "mihomo"
 
-MIHOMO_BIN="$(command -v mihomo 2>/dev/null || echo "")"
-if [[ -z "$MIHOMO_BIN" ]]; then
-	warn "mihomo not found in PATH, skipping LaunchAgent (brew bundle installs it)"
-else
-	AGENT_LABEL="local.mihomo"
-	AGENT_PLIST="$HOME/Library/LaunchAgents/$AGENT_LABEL.plist"
-	AGENT_DOMAIN="gui/$(id -u)"
-	mkdir -p "$HOME/Library/LaunchAgents"
-	cat >"$AGENT_PLIST" <<EOF
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-	<key>Label</key>
-	<string>$AGENT_LABEL</string>
-	<key>ProgramArguments</key>
-	<array>
-		<string>$MIHOMO_BIN</string>
-		<string>-d</string>
-		<string>$CONFIG_DIR/mihomo</string>
-		<string>-f</string>
-		<string>$CONFIG_DIR/mihomo/config.yaml</string>
-	</array>
-	<key>RunAtLoad</key>
-	<true/>
-	<key>KeepAlive</key>
-	<true/>
-	<key>StandardOutPath</key>
-	<string>$CONFIG_DIR/mihomo/mihomo.log</string>
-	<key>StandardErrorPath</key>
-	<string>$CONFIG_DIR/mihomo/mihomo.log</string>
-</dict>
-</plist>
-EOF
-	launchctl bootout "$AGENT_DOMAIN/$AGENT_LABEL" 2>/dev/null || true
-	if launchctl bootstrap "$AGENT_DOMAIN" "$AGENT_PLIST"; then
-		info "LaunchAgent loaded: $AGENT_LABEL (log: $CONFIG_DIR/mihomo/mihomo.log)"
-	else
-		warn "launchctl bootstrap failed, run it manually: launchctl bootstrap $AGENT_DOMAIN $AGENT_PLIST"
-	fi
-fi
+bash "$DOTFILES_DIR/scripts/mihomo-setup.sh" ||
+	warn "mihomo setup failed, run it manually: bash scripts/mihomo-setup.sh"
 # ──────────────────────────────────────────────────
 # Magpie CLI
 # ──────────────────────────────────────────────────
