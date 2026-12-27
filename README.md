@@ -501,6 +501,16 @@ curl -s "http://127.0.0.1:9090/proxies/PROXY/delay?url=http%3A%2F%2Fwww.gstatic.
 
 首次运行会联网下载 GeoIP / GeoSite 数据。7890 被别的代理客户端占用时 mihomo 起不来，先退出它，或改 `mixed-port` 并同步改 `fish/functions/proxy.fish`。
 
+链路自检：`scripts/mihomo-selftest.sh` 把「钥匙串订阅 → `proxies.yaml` → `mihomo -t` → LaunchAgent → 控制器/面板 → 真实分流」整条链路跑一遍，逐项输出 `[✓]/[✗]` 并以非零码退出。默认只读，不改任何文件：
+
+```sh
+bash scripts/mihomo-selftest.sh            # 只读检查
+bash scripts/mihomo-selftest.sh --offline  # 跳过联网项（订阅拉取、真实代理请求）
+bash scripts/mihomo-selftest.sh --restart  # 额外验证 KeepAlive：kill -9 后应自动拉起
+```
+
+覆盖的检查项：钥匙串里有非空且形如 http(s) 的订阅链接（只打印 host 与长度，不打印明文）、订阅可拉取且能转出节点、`proxies.yaml` 存在/非空/权限 600、节点名与当前订阅是否一致、`mihomo -t` 校验、plist 的 `RunAtLoad`+`KeepAlive` 与运行状态、`/version` 与 `PROXY` 分组节点数（会和 `proxies.yaml` 对账）、provider 存活数、面板 `/ui/`、国内直连（出口应为国内 IP）与境外兜底（HTTP 200）、代理出口 IP。环境变量 `MIHOMO_CONFIG_DIR` / `MIHOMO_SUB_SERVICE` / `MIHOMO_AGENT_LABEL` / `MIHOMO_SKIP_AGENT` / `MIHOMO_API` / `MIHOMO_PROXY` 与 `mihomo-setup.sh` 保持一致，方便在隔离目录里测。
+
 ## 🔄 更新与维护
 
 `u` 会就地更新以下内容，某一项失败会继续执行其余独立步骤，并累计失败次数：
