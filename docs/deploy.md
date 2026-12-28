@@ -22,9 +22,11 @@ curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/fluxixix/dotfil
 建议克隆到 `~/dotfiles`（`scripts/setup.sh` 固定按 `$HOME/dotfiles` 操作）：
 
 ```sh
-git clone git@github.com:fluxixix/dotfiles.git ~/dotfiles
+git clone https://github.com/fluxixix/dotfiles.git ~/dotfiles
 bash ~/dotfiles/scripts/restore.sh
 ```
+
+公开仓库用 HTTPS 匿名可读，不用先配 SSH key；已经有 GitHub SSH key 的换成 `git@github.com:fluxixix/dotfiles.git` 更省事，推送也方便。
 
 只想手动链接、不跑完整脚本的话，等价的 Fish 写法如下（目录清单与 `restore.sh` 一致）：
 
