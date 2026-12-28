@@ -31,6 +31,7 @@ export BREWFILE MODE
 /usr/bin/python3 - <<'PY'
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -52,6 +53,16 @@ casks = bundle_list("--cask")
 taps = bundle_list("--tap")
 print(f"Brewfile: {len(formulae)} formulae, {len(casks)} casks, {len(taps)} taps")
 
+# Brewfile 里声明的 tap（含第三方 tap）。brew info 只能解析已 tap 的仓库，
+# 所以这里先补上缺失的 tap，并按 Brewfile 的 trusted: true 声明写入信任列表。
+declared_taps = re.findall(r'^\s*tap\s+"([^"]+)"', open(brewfile).read(), re.M)
+installed_taps = brew(["tap"], check=False).stdout.split()
+for tap in declared_taps:
+    if tap not in installed_taps:
+        print(f"  … 正在 tap {tap}（第三方 tap 未安装）")
+        brew(["tap", tap], check=False)
+    brew(["trust", "--tap", tap], check=False)
+
 failures = 0
 
 
@@ -68,8 +79,10 @@ def check(kind, items, flag):
     entries = data.get("formulae" if kind == "formula" else "casks", [])
     if kind == "formula":
         by_name = {e.get("name"): e for e in entries}
+        by_name.update({e.get("full_name"): e for e in entries if e.get("full_name")})
     else:
         by_name = {e.get("token"): e for e in entries}
+        by_name.update({e.get("full_token"): e for e in entries if e.get("full_token")})
 
     ok = 0
     for name in items:
@@ -86,15 +99,15 @@ def check(kind, items, flag):
             issues.append("deprecated")
         tap = entry.get("tap", "?")
         if kind == "formula":
-            if tap != "homebrew/core":
+            if tap != "homebrew/core" and tap not in declared_taps:
                 issues.append(f"unexpected tap={tap}")
             if not entry.get("versions", {}).get("stable"):
                 issues.append("no stable version")
             bottles = entry.get("bottle", {}).get("stable", {}).get("files", {})
-            if not any(k.startswith("arm64_") for k in bottles):
+            if tap == "homebrew/core" and not any(k.startswith("arm64_") for k in bottles):
                 issues.append("no arm64 bottle")
         else:
-            if tap != "homebrew/cask":
+            if tap != "homebrew/cask" and tap not in declared_taps:
                 issues.append(f"unexpected tap={tap}")
             if not entry.get("url"):
                 issues.append("no url")

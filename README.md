@@ -546,7 +546,7 @@ CI 与本地共用同一套脚本，提交前跑一下即可复现流水线。
 - 一致性检查：部署清单 ↔ 仓库实物 ↔ README 逐项一致、被忽略的文件未被重新跟踪、`Brewfile` 的 tap 无死条目且都带 `trusted: true`。
 - 仅报告、不阻断的项：`.gitignore` 中的死规则与失效软链接。
 
-`bash scripts/check-brewfile.sh` 会校验 Brewfile 中所有 formula / cask 能否被 Homebrew 解析、是否来自官方源、是否有 arm64 bottle / 下载地址；加 `--fetch` 会额外执行 `brew fetch` 把所有 bottle 和 cask 安装包下载到缓存（不安装）来验证资源真实可下载，适合换机前检查网络与镜像是否可用。
+`bash scripts/check-brewfile.sh` 会校验 Brewfile 中所有 formula / cask 能否被 Homebrew 解析、来源是否为官方源或 Brewfile 里声明过的 tap、是否有 arm64 bottle / 下载地址；加 `--fetch` 会额外执行 `brew fetch` 把所有 bottle 和 cask 安装包下载到缓存（不安装）来验证资源真实可下载，适合换机前检查网络与镜像是否可用。
 
 CI 在 GitHub 托管的 arm64 macOS runner 上执行 `scripts/ci-check.sh` 与 `scripts/check-brewfile.sh`（仅元数据校验，不下载），触发时机是 push 到 `main`、PR 与手动触发。
 
@@ -562,7 +562,7 @@ CI 在 GitHub 托管的 arm64 macOS runner 上执行 `scripts/ci-check.sh` 与 `
 
 **`u` 失败不中断。** 每个步骤独立执行、分别计数，最后统一汇总 `✓` / `✗`，避免某一步网络超时就让整轮更新白跑。
 
-**`Brewfile` 由手工维护。** `u` 不再自动生成它，新增或移除依赖需要手动编辑。当前只使用官方 `homebrew/core` 与 `homebrew/cask`，没有第三方 tap；以后如果新增非官方 tap，需要在 Brewfile 中给 tap 加 `trusted: true`（或手动 `brew trust --tap/--cask/--formula <name>`），`restore.sh` 在 Homebrew 7+ 上也会自动对 Brewfile 中声明的 tap 执行 `brew trust --tap`。
+**`Brewfile` 由手工维护。** `u` 不再自动生成它，新增或移除依赖需要手动编辑。formula 与 cask 主要来自官方 `homebrew/core` 与 `homebrew/cask`；第三方 tap 目前只有一个：`qeude/tap`（提供 `defi` 窗口管理器 cask），已按约定在 Brewfile 中给 tap 加 `trusted: true`（也可以手动 `brew trust --tap/--cask/--formula <name>`），`restore.sh` 在 Homebrew 7+ 上也会自动对 Brewfile 中声明的 tap 执行 `brew trust --tap`。以后新增非官方 tap 时照此办理。
 
 **配置按功能分组。** 文件内标题沿用 `# ── 类别 ──` 的注释样式（见 `fish/config.fish`、`fish/functions/u.fish`）。
 

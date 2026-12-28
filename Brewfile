@@ -1,3 +1,6 @@
+# Third-party taps
+tap "qeude/tap", trusted: true
+
 # CLI / dev
 brew "asdf"
 brew "bat"
@@ -42,5 +45,6 @@ cask "mos"
 cask "motty"
 cask "obsidian"
 cask "orbstack"
+cask "qeude/tap/defi"
 cask "shottr"
 cask "wetype"
