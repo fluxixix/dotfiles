@@ -277,8 +277,7 @@ else
 		CLONED_VIA_PROXY=1
 	fi
 	if [[ "$CLONED_VIA_PROXY" -eq 1 ]]; then
-		git -C "$DOTFILES_DIR" remote set-url origin git@github.com:fluxixix/dotfiles.git
-		info "已通过镜像克隆，origin 已设为 git@github.com:fluxixix/dotfiles.git（配置好 Clash/SSH 后可直接 pull/push）"
+		info "已通过镜像克隆，origin 保持镜像地址（匿名可 pull；要 push 请自行 git remote set-url origin git@github.com:fluxixix/dotfiles.git 并配好 SSH）"
 	fi
 	info "Cloned dotfiles to $DOTFILES_DIR"
 fi

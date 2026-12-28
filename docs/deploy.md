@@ -48,7 +48,7 @@ end
 | Homebrew 源 | 默认官方源；`HOMEBREW_MIRROR=1` 才启用清华 TUNA（`HOMEBREW_BREW_GIT_REMOTE` / `HOMEBREW_CORE_GIT_REMOTE` / `HOMEBREW_API_DOMAIN` / `HOMEBREW_BOTTLE_DOMAIN`） |
 | 临时开启 | `HOMEBREW_MIRROR=1 bash ~/dotfiles/scripts/setup.sh`（新机）或 `HOMEBREW_MIRROR=1 bash ~/dotfiles/scripts/restore.sh`（已克隆） |
 | 持久开启 | fish 里 `set -Ux HOMEBREW_MIRROR 1`，或写进 `~/.config/fish/conf.d/local.fish`（与 `secrets.fish` 同目录，不入库） |
-| GitHub 不可直连 | `scripts/setup.sh` 自动回退到 `GITHUB_PROXY`（默认 `https://ghproxy.net/`，可覆盖）；克隆 dotfiles、TPM、Fisher、Yazi 包都会走它 |
+| GitHub 不可直连 | `scripts/setup.sh` 自动回退到 `GITHUB_PROXY`（默认 `https://ghproxy.net/`，可覆盖）；克隆 dotfiles、TPM、Fisher、Yazi 包都会走它。镜像克隆后 origin 保持镜像地址（匿名可 pull），要 push 再自行切成 SSH |
 | npm / pnpm | npmmirror 镜像与缓存路径（`npm/npmrc`） |
 | pip / uv | 清华 PyPI 镜像（`pip/pip.conf`、`uv/uv.toml`） |
 | Go | `GOPROXY=https://goproxy.cn,direct`、`GOSUMDB=sum.golang.google.cn`（`fish/config.fish`） |
