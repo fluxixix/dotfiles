@@ -7,6 +7,9 @@
 # http.proxy 也只对 http(s):// remote 生效，所以 SSH 必须自己显式走 mihomo。
 # 直连 GitHub 实测被限速到 ~60 KiB/s 且传输中途会被掐断，走代理是 ~1.6 MiB/s。
 # 第一个 nc 连不通代理时回落到直连，mihomo 没起来也不至于彻底连不上。
+#
+# 端口从 ~/.config/mihomo/mihomo.env（软链到仓库 mihomo/mihomo.env）现读，
+# 不写死字面量 —— 端口的唯一真相源只有 mihomo.env 一个文件。读不到就直连。
 
 Host gitee.com
   HostName gitee.com
@@ -19,7 +22,7 @@ Host gitee.com
 Host github.com
   HostName ssh.github.com
   Port 443
-  ProxyCommand sh -c 'nc -X 5 -x 127.0.0.1:${MIHOMO_PORT:-7890} %h %p 2>/dev/null || nc %h %p'
+  ProxyCommand sh -c 'p=$(sed -n "s/^MIHOMO_PORT=\([0-9]\{1,\}\).*/\1/p" "$HOME/.config/mihomo/mihomo.env" 2>/dev/null); if [ -n "$p" ]; then nc -X 5 -x "127.0.0.1:$p" %h %p 2>/dev/null || nc %h %p; else nc %h %p; fi'
   AddKeysToAgent yes
   UseKeychain yes
   IdentitiesOnly yes

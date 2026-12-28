@@ -19,7 +19,7 @@
 #
 # 环境变量:
 #   MIHOMO_API    外部控制器地址，默认 http://127.0.0.1:9090
-#   MIHOMO_PROXY  本地代理地址，默认 http://127.0.0.1:7890
+#   MIHOMO_PROXY  本地代理地址，默认 http://127.0.0.1:<mihomo.env 里的端口>
 #   NO_COLOR      非空时不输出颜色
 #
 # 退出码: 0 = 测速完成；1 = 环境不可用；2 = 参数错误
@@ -47,12 +47,12 @@ fi
 
 # 端口的唯一真相源：mihomo/mihomo.env（MIHOMO_PORT）
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DOTFILES_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-if [[ -f "$DOTFILES_DIR/mihomo/mihomo.env" ]]; then
-	# shellcheck source=/dev/null
-	source "$DOTFILES_DIR/mihomo/mihomo.env"
-fi
-MIHOMO_PORT="${MIHOMO_PORT:-7890}"
+# shellcheck source=scripts/lib/common.sh
+source "$SCRIPT_DIR/lib/common.sh"
+MIHOMO_PORT="$(mihomo_port)" || {
+	echo "读不到 mihomo 端口（mihomo/mihomo.env 不存在？）" >&2
+	exit 1
+}
 
 API="${MIHOMO_API:-http://127.0.0.1:9090}"
 PROXY_ADDR="${MIHOMO_PROXY:-http://127.0.0.1:$MIHOMO_PORT}"
@@ -112,11 +112,11 @@ command -v curl >/dev/null 2>&1 || die "缺少 curl"
 command -v jq >/dev/null 2>&1 || die "缺少 jq（brew install jq）"
 
 if ! curl -fsS -m 5 "$API/version" >/dev/null 2>&1; then
-	die "连不上 mihomo 控制 API：${API}（mihomo 起了吗？看看 7890 / 9090 有没有在监听）"
+	die "连不上 mihomo 控制 API：${API}（mihomo 起了吗？看看 ${MIHOMO_PORT} / 9090 有没有在监听）"
 fi
 
-if ! lsof -nP -iTCP:7890 -sTCP:LISTEN >/dev/null 2>&1; then
-	die "本地代理口 7890 没在监听，mihomo 可能没启动"
+if ! lsof -nP -iTCP:"$MIHOMO_PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+	die "本地代理口 ${MIHOMO_PORT} 没在监听，mihomo 可能没启动"
 fi
 
 GROUP_JSON="$(curl -fsS -m 10 "$API/proxies/PROXY" 2>/dev/null)" || die "读不到 PROXY 分组"

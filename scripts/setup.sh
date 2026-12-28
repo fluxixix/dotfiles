@@ -6,18 +6,9 @@ IFS=$'\n\t'
 # ──────────────────────────────────────────────────
 # Colors & logging
 # ──────────────────────────────────────────────────
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-RED='\033[0;31m'
-NC='\033[0m'
-
-info() { echo -e "${GREEN}[✓]${NC} $*"; }
-warn() { echo -e "${YELLOW}[!]${NC} $*"; }
-section() { echo -e "\n${YELLOW}── $* ──${NC}"; }
-die() {
-	echo -e "${RED}[✗]${NC} $*" >&2
-	exit 1
-}
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/lib/common.sh
+source "$SCRIPT_DIR/lib/common.sh"
 
 trap 'die "Error on line $LINENO"' ERR
 
@@ -27,12 +18,7 @@ trap 'die "Error on line $LINENO"' ERR
 GITHUB_PROXY="${GITHUB_PROXY:-https://ghproxy.net/}"
 export GITHUB_PROXY
 # Homebrew 默认使用官方源；设置 HOMEBREW_MIRROR=1 时改用清华 TUNA 镜像
-if [[ "${HOMEBREW_MIRROR:-0}" == "1" ]]; then
-	export HOMEBREW_API_DOMAIN="${HOMEBREW_API_DOMAIN:-https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles/api}"
-	export HOMEBREW_BOTTLE_DOMAIN="${HOMEBREW_BOTTLE_DOMAIN:-https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles}"
-	export HOMEBREW_BREW_GIT_REMOTE="${HOMEBREW_BREW_GIT_REMOTE:-https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/brew.git}"
-	export HOMEBREW_CORE_GIT_REMOTE="${HOMEBREW_CORE_GIT_REMOTE:-https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/homebrew-core.git}"
-fi
+setup_homebrew_mirror
 
 github_ssh_ok() {
 	local out
@@ -104,29 +90,11 @@ else
 	ssh-add --apple-use-keychain "$GITHUB_KEY"
 	info "Key added to ssh-agent"
 
-	# Configure ~/.ssh/config
-	SSH_CONFIG="$HOME/.ssh/config"
-	KEY_FILE="~/.ssh/$(basename "$GITHUB_KEY")"
-	BLOCK="Host github.com
-  HostName ssh.github.com
-  Port 443
-  ProxyCommand sh -c 'nc -X 5 -x 127.0.0.1:7890 %h %p 2>/dev/null || nc %h %p'
-  AddKeysToAgent yes
-  UseKeychain yes
-  IdentitiesOnly yes
-  IdentityFile $KEY_FILE"
-
-	touch "$SSH_CONFIG"
-
-	if [[ -L "$SSH_CONFIG" ]]; then
-		info "~/.ssh/config 是 dotfiles 管理的软链，跳过写入（要改就去仓库里的 ssh/config）"
-	elif grep -q "Host github.com" "$SSH_CONFIG"; then
-		info "GitHub config already exists in ~/.ssh/config, skipping"
-	else
-		echo "" >>"$SSH_CONFIG"
-		echo "$BLOCK" >>"$SSH_CONFIG"
-		info "GitHub config written to ~/.ssh/config"
-	fi
+	# ~/.ssh/config 只有一个所有者：仓库里的 ssh/config 模板。
+	# restore.sh 会把它软链到 ~/.ssh/config（已存在的真实文件会先备份成
+	# ~/.ssh/config.bak.<时间戳>），这里不再另写一份 —— 否则两处各写各的，
+	# 代理端口也会各写各的。
+	info "~/.ssh/config 交给 dotfiles 管（仓库 ssh/config 模板，restore.sh 负责链接）"
 
 	# Copy public key and wait for user
 	pbcopy <"$GITHUB_KEY.pub"
@@ -174,27 +142,8 @@ else
 	ssh-add --apple-use-keychain "$GITEE_KEY"
 	info "Gitee key added to ssh-agent"
 
-	SSH_CONFIG="$HOME/.ssh/config"
-	KEY_FILE="~/.ssh/$(basename "$GITEE_KEY")"
-	BLOCK="Host gitee.com
-  HostName gitee.com
-  User git
-  AddKeysToAgent yes
-  UseKeychain yes
-  IdentitiesOnly yes
-  IdentityFile $KEY_FILE"
-
-	touch "$SSH_CONFIG"
-
-	if [[ -L "$SSH_CONFIG" ]]; then
-		info "~/.ssh/config 是 dotfiles 管理的软链，跳过写入（要改就去仓库里的 ssh/config）"
-	elif grep -q "Host gitee.com" "$SSH_CONFIG"; then
-		info "Gitee config already exists in ~/.ssh/config, skipping"
-	else
-		echo "" >>"$SSH_CONFIG"
-		echo "$BLOCK" >>"$SSH_CONFIG"
-		info "Gitee config written to ~/.ssh/config"
-	fi
+	# Gitee 的 Host 块同样由仓库里的 ssh/config 模板提供，不在这里另写。
+	info "Gitee 的 Host 块由仓库 ssh/config 模板提供"
 
 	pbcopy <"$GITEE_KEY.pub"
 	info "Gitee public key copied to clipboard"

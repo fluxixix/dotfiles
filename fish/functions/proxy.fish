@@ -7,9 +7,10 @@ function proxy --description "Enable mihomo proxy env vars (add -q for quiet)"
     end
 
     # 端口来自 ~/.config/mihomo/mihomo.env（唯一真相源），config.fish 已读进 MIHOMO_PORT
-    set -l port $MIHOMO_PORT
+    set -l port (_mihomo_port 2>/dev/null)
     if test -z "$port"
-        set port 7890
+        echo "proxy: 读不到 mihomo 端口（~/.config/mihomo/mihomo.env 不存在？）" >&2
+        return 1
     end
 
     set -l http_proxy_url http://127.0.0.1:$port

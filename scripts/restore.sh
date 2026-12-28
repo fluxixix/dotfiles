@@ -6,18 +6,9 @@ IFS=$'\n\t'
 # ──────────────────────────────────────────────────
 # Colors & logging
 # ──────────────────────────────────────────────────
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-RED='\033[0;31m'
-NC='\033[0m'
-
-info() { echo -e "${GREEN}[✓]${NC} $*"; }
-warn() { echo -e "${YELLOW}[!]${NC} $*"; }
-section() { echo -e "\n${YELLOW}── $* ──${NC}"; }
-die() {
-	echo -e "${RED}[✗]${NC} $*" >&2
-	exit 1
-}
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=scripts/lib/common.sh
+source "$SCRIPT_DIR/lib/common.sh"
 
 trap 'die "Error on line $LINENO"' ERR
 # ──────────────────────────────────────────────────
@@ -25,33 +16,11 @@ trap 'die "Error on line $LINENO"' ERR
 # ──────────────────────────────────────────────────
 section "Preparation"
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-DOTFILES_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 CONFIG_DIR="$HOME/.config"
 
 # ── 国内镜像 / GitHub 代理（未配置 Clash 时使用）
-GITHUB_PROXY="${GITHUB_PROXY:-https://ghproxy.net/}"
-export GITHUB_PROXY
-# Homebrew 默认使用官方源；设置 HOMEBREW_MIRROR=1 时改用清华 TUNA 镜像
-if [[ "${HOMEBREW_MIRROR:-0}" == "1" ]]; then
-	export HOMEBREW_API_DOMAIN="${HOMEBREW_API_DOMAIN:-https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles/api}"
-	export HOMEBREW_BOTTLE_DOMAIN="${HOMEBREW_BOTTLE_DOMAIN:-https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles}"
-	export HOMEBREW_BREW_GIT_REMOTE="${HOMEBREW_BREW_GIT_REMOTE:-https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/brew.git}"
-	export HOMEBREW_CORE_GIT_REMOTE="${HOMEBREW_CORE_GIT_REMOTE:-https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/homebrew-core.git}"
-fi
-
-GITHUB_CLONE_BASE="https://github.com"
-GITHUB_RAW_BASE="https://raw.githubusercontent.com"
-if ! curl -fsSI --max-time 8 https://github.com >/dev/null 2>&1; then
-	warn "GitHub 直连不可用，改用镜像: $GITHUB_PROXY"
-	GITHUB_CLONE_BASE="${GITHUB_PROXY}https://github.com"
-	GITHUB_RAW_BASE="${GITHUB_PROXY}https://raw.githubusercontent.com"
-	if [[ -z "${GIT_CONFIG_COUNT:-}" ]]; then
-		export GIT_CONFIG_COUNT=1
-		export GIT_CONFIG_KEY_0="url.${GITHUB_PROXY}https://github.com/.insteadOf"
-		export GIT_CONFIG_VALUE_0="https://github.com/"
-	fi
-fi
+setup_homebrew_mirror
+setup_github_mirror
 
 info "Dotfiles: $DOTFILES_DIR"
 info "Config:   $CONFIG_DIR"
@@ -59,63 +28,6 @@ info "Config:   $CONFIG_DIR"
 mkdir -p "$CONFIG_DIR"
 mkdir -p "$HOME"
 touch "$HOME/.hushlogin"
-# ──────────────────────────────────────────────────
-# Functions
-# ──────────────────────────────────────────────────
-find_brew() {
-	local candidate
-	if command -v brew &>/dev/null; then
-		command -v brew
-		return 0
-	fi
-	for candidate in /opt/homebrew/bin/brew /usr/local/bin/brew; do
-		if [[ -x "$candidate" ]]; then
-			echo "$candidate"
-			return 0
-		fi
-	done
-	return 1
-}
-
-setup_homebrew_env() {
-	local brew_path
-	brew_path="$(find_brew)" || return 1
-	eval "$("$brew_path" shellenv)"
-}
-
-link_dir() {
-	local src="$1" dst="$2"
-	if [[ ! -d "$src" ]]; then
-		warn "Missing source dir: $src, skipping"
-		return 1
-	fi
-	mkdir -p "$(dirname "$dst")"
-	if [[ -L "$dst" ]]; then
-		rm "$dst"
-	elif [[ -e "$dst" ]]; then
-		warn "$dst exists and is not a symlink, refusing to replace it"
-		return 1
-	fi
-	ln -s "$src" "$dst"
-	info "Linked dir  $dst → $src"
-}
-
-link_file() {
-	local src="$1" dst="$2"
-	if [[ ! -f "$src" ]]; then
-		warn "Missing source file: $src, skipping"
-		return 1
-	fi
-	mkdir -p "$(dirname "$dst")"
-	if [[ -L "$dst" ]]; then
-		rm "$dst"
-	elif [[ -e "$dst" ]]; then
-		warn "$dst exists and is not a symlink, refusing to replace it"
-		return 1
-	fi
-	ln -s "$src" "$dst"
-	info "Linked file $dst → $src"
-}
 # ──────────────────────────────────────────────────
 # Config dirs
 # ──────────────────────────────────────────────────

@@ -18,7 +18,7 @@
 #   MIHOMO_AGENT_LABEL  LaunchAgent label，默认 local.mihomo
 #   MIHOMO_SKIP_AGENT   =1 时跳过 LaunchAgent 相关检查
 #   MIHOMO_API          外部控制器地址，默认 http://127.0.0.1:9090
-#   MIHOMO_PROXY        本地代理地址，默认 http://127.0.0.1:7890
+#   MIHOMO_PROXY        本地代理地址，默认 http://127.0.0.1:<mihomo.env 里的端口>
 #   NO_COLOR            非空时不输出颜色
 #
 # 退出码: 0 = 全部通过；1 = 有失败项；2 = 参数错误
@@ -41,6 +41,8 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOTFILES_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+# shellcheck source=scripts/lib/common.sh
+source "$SCRIPT_DIR/lib/common.sh"
 
 CONFIG_DIR="${MIHOMO_CONFIG_DIR:-$HOME/.config}"
 MIHOMO_DIR="$CONFIG_DIR/mihomo"
@@ -49,11 +51,10 @@ AGENT_LABEL="${MIHOMO_AGENT_LABEL:-local.mihomo}"
 AGENT_PLIST="$HOME/Library/LaunchAgents/$AGENT_LABEL.plist"
 AGENT_DOMAIN="gui/$(id -u)"
 # 端口的唯一真相源：mihomo/mihomo.env（MIHOMO_PORT）
-if [[ -f "$DOTFILES_DIR/mihomo/mihomo.env" ]]; then
-	# shellcheck source=/dev/null
-	source "$DOTFILES_DIR/mihomo/mihomo.env"
-fi
-MIHOMO_PORT="${MIHOMO_PORT:-7890}"
+MIHOMO_PORT="$(mihomo_port)" || {
+	echo "读不到 mihomo 端口（mihomo/mihomo.env 不存在？）" >&2
+	exit 1
+}
 
 API="${MIHOMO_API:-http://127.0.0.1:9090}"
 PROXY_ADDR="${MIHOMO_PROXY:-http://127.0.0.1:$MIHOMO_PORT}"

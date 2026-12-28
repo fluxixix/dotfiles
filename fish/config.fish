@@ -10,17 +10,29 @@ set -gx GOPROXY "https://goproxy.cn,direct"
 set -gx GOSUMDB "sum.golang.google.cn"
 
 # ── mihomo 端口
-# 唯一真相源：~/.config/mihomo/mihomo.env（软链到仓库 mihomo/）
-# 读出来供 proxy / mh / ssh 的 ProxyCommand 共用；文件不在时退回 7890
-if not set -q MIHOMO_PORT
-    set -gx MIHOMO_PORT 7890
-end
-set -l mihomo_env $HOME/.config/mihomo/mihomo.env
-if test -f $mihomo_env
-    for line in (cat $mihomo_env)
-        if string match -qr '^\s*MIHOMO_PORT\s*=\s*\d+' -- $line
-            set -gx MIHOMO_PORT (string replace -r '^\s*MIHOMO_PORT\s*=\s*(\d+).*$' '$1' -- $line)
+# 唯一真相源：~/.config/mihomo/mihomo.env（软链到仓库 mihomo/），端口只从
+# 这一个文件读，不在任何地方写死字面量。读不到就当作没配代理。
+function _mihomo_port --description "读出 mihomo 端口（唯一真相源 mihomo.env）"
+    if set -q MIHOMO_PORT; and test -n "$MIHOMO_PORT"
+        echo $MIHOMO_PORT
+        return 0
+    end
+    set -l env_file $HOME/.config/mihomo/mihomo.env
+    if test -f $env_file
+        for line in (cat $env_file)
+            if string match -qr '^\s*MIHOMO_PORT\s*=\s*\d+' -- $line
+                echo (string replace -r '^\s*MIHOMO_PORT\s*=\s*(\d+).*$' '$1' -- $line)
+                return 0
+            end
         end
+    end
+    return 1
+end
+
+if not set -q MIHOMO_PORT
+    set -l port (_mihomo_port 2>/dev/null)
+    if test -n "$port"
+        set -gx MIHOMO_PORT $port
     end
 end
 

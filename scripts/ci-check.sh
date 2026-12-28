@@ -338,15 +338,15 @@ run_consistency() {
 	done < <(grep -E '^tap ' "$DOTFILES_DIR/Brewfile" || true)
 
 	# 7. 端口口径一致：mihomo.env 是唯一真相源，其余地方不能各写各的
-	#    （mihomo/config.yaml 和 git/config 的格式不支持变量，只能靠这里兜底）
-	local env_port cfg_port git_port ssh_port
+	#    （mihomo/config.yaml 和 git/config 的格式不支持变量，只能靠这里兜底；
+	#      ssh/config 的 ProxyCommand 直接读 env 文件，不含字面量）
+	local env_port cfg_port git_port
 	env_port="$(grep -oE '^MIHOMO_PORT=[0-9]+' "$DOTFILES_DIR/mihomo/mihomo.env" 2>/dev/null | head -1 | cut -d= -f2)"
 	if [[ -z "$env_port" ]]; then
 		fail "mihomo/mihomo.env 里找不到 MIHOMO_PORT"
 	else
 		cfg_port="$(grep -oE '^mixed-port: [0-9]+' "$DOTFILES_DIR/mihomo/config.yaml" 2>/dev/null | head -1 | awk '{print $2}')"
 		git_port="$(grep -oE 'proxy = http://127\.0\.0\.1:[0-9]+' "$DOTFILES_DIR/git/config" 2>/dev/null | head -1 | grep -oE '[0-9]+$')"
-		ssh_port="$(grep -oE 'MIHOMO_PORT:-[0-9]+' "$DOTFILES_DIR/ssh/config" 2>/dev/null | head -1 | grep -oE '[0-9]+$')"
 		local drift=0
 		[[ "$cfg_port" == "$env_port" ]] || {
 			fail "mihomo/config.yaml 的 mixed-port=${cfg_port:-（无）} ≠ mihomo.env 的 MIHOMO_PORT=${env_port}"
@@ -356,12 +356,32 @@ run_consistency() {
 			fail "git/config 的 http.proxy 端口=${git_port:-（无）} ≠ mihomo.env 的 MIHOMO_PORT=${env_port}"
 			drift=1
 		}
-		[[ "$ssh_port" == "$env_port" ]] || {
-			fail "ssh/config 的 ProxyCommand 兜底端口=${ssh_port:-（无）} ≠ mihomo.env 的 MIHOMO_PORT=${env_port}"
+		if grep -q 'mihomo\.env' "$DOTFILES_DIR/ssh/config" 2>/dev/null && grep -q 'MIHOMO_PORT=' "$DOTFILES_DIR/ssh/config" 2>/dev/null; then
+			pass "ssh/config 的 ProxyCommand 从 mihomo.env 读取端口"
+		else
+			fail "ssh/config 的 ProxyCommand 必须从 mihomo.env 读取端口，不得写死字面量"
 			drift=1
-		}
+		fi
 		if [[ "$drift" -eq 0 ]]; then
-			pass "端口口径一致（mihomo.env / config.yaml / git config / ssh config 均为 ${env_port}）"
+			pass "端口口径一致（mihomo.env 是唯一真相源，字面量仅出现在 config.yaml 与 git config）"
+		fi
+	fi
+
+	# 8. 端口字面量只允许出现在白名单文件：防止出现「影子真相源」
+	#    （改了 mihomo.env 却忘了改别处的字面量）
+	local port_literal hit
+	port_literal="$(grep -oE '^MIHOMO_PORT=[0-9]+' "$DOTFILES_DIR/mihomo/mihomo.env" 2>/dev/null | head -1 | cut -d= -f2)"
+	if [[ -n "$port_literal" ]]; then
+		local literal_drift=0
+		while IFS= read -r hit; do
+			case "${hit%%:*}" in
+				mihomo/mihomo.env | mihomo/config.yaml | git/config | README.md | docs/*) continue ;;
+			esac
+			fail "端口字面量 ${port_literal} 只允许出现在 mihomo/mihomo.env、mihomo/config.yaml、git/config，发现于: ${hit}"
+			literal_drift=1
+		done < <(git -C "$DOTFILES_DIR" grep -n -F "$port_literal" -- . 2>/dev/null || true)
+		if [[ "$literal_drift" -eq 0 ]]; then
+			pass "端口字面量没有外溢（除 mihomo.env / config.yaml / git config 外无硬编码端口）"
 		fi
 	fi
 }
