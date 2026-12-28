@@ -39,12 +39,13 @@ fail() {
 # 因此不参与「实物 → 清单」的一致性检查：
 #   .git     版本库元数据
 #   .github  CI 配置
+#   docs     README 的分册文档（README.md 只做索引页）
 #   scripts  仓库自身的维护脚本
 # 另外，被 .gitignore 忽略的目录（.trae、.qoder、.claude 这类本地工具目录）
 # 会自动跳过，无需在此登记。
 # 不走 XDG 目录部署的顶层目录：仓库自身维护脚本（scripts）、以及文件级
 # 部署的模板目录（ssh/ → ~/.ssh/config）。它们由 restore.sh 单独 link_file。
-NON_TOOL_DIRS=(.git .github scripts ssh)
+NON_TOOL_DIRS=(.git .github docs scripts ssh)
 
 RUN_STATIC=0
 RUN_CONSISTENCY=0
