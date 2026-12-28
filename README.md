@@ -104,15 +104,15 @@ Homebrew 的 `magpie` Cask 只安装 `/Applications/magpie.app`，不提供命�
 | [bat/](bat/) | bat 配置（默认 `--theme="Catppuccin Mocha"`，主题由 bat 内置提供） |
 | [btop/](btop/) | btop 资源监视器配置（`btop.conf`，greyscale 主题、`vim_keys`、预设布局） |
 | [defi/](defi/) | Defi 窗口管理器配置（`config.toml`：外边距 8px、手势总览、菜单栏图标样式） |
-| [fish/](fish/) | `config.fish`（环境变量、PATH、缩写、fzf、7890 在监听时自动挂终端代理）、`functions/`（`u`、`y`、`proxy`、`unproxy`、`px`、`ripgrep_search`、`quota`、`quota_warn`、`usage`、`mh`、`mht`、`mhs`）、`secrets.example.fish` 模板与 `themes/`（Rosé Pine 主题）；`fish_plugins` 为 Fisher 插件清单 |
+| [fish/](fish/) | `config.fish`（环境变量、PATH、缩写、fzf、7890 在监听时自动挂终端代理）、`functions/`（`u`、`y`、`proxy`、`unproxy`、`px`、`ripgrep_search`、`quota`、`quota_warn`、`usage`、`mh`、`mht`、`mhs`、`mhb`）、`secrets.example.fish` 模板与 `themes/`（Rosé Pine 主题）；`fish_plugins` 为 Fisher 插件清单 |
 | [ghostty/](ghostty/) | Ghostty 终端配置（字体、主题、窗口、键位、剪贴板）与 `shaders/` 自定义光标着色器 |
 | [git/](git/) | 用户信息、Delta（含内联 `mellow-barbet` 主题）、同步策略与全局忽略（`config`、`ignore`）；`http.proxy` 指向 mihomo 7890，让 HTTPS 协议的 git remote 走代理 |
 | [kaku/](kaku/) | Kaku 终端的 Lua 配置（`kaku.lua`，WezTerm 兼容 API）；其余文件由 Kaku 托管，不入库 |
-| [mihomo/](mihomo/) | mihomo 代理基础配置（`config.yaml`：`mixed-port 7890`、国内直连 + `MATCH,PROXY` 兜底）；`proxies.yaml`（节点，含凭证）与 Geo 数据 / 缓存不入库 |
+| [mihomo/](mihomo/) | mihomo 代理基础配置（`config.yaml`：`mixed-port 7890`、国内直连 + `MATCH,PROXY` 兜底、`AUTO` url-test 组按延迟自动选节点）；`proxies.yaml`（节点，含凭证）与 Geo 数据 / 缓存不入库 |
 | [npm/](npm/) | npm / pnpm 配置（`npmrc`，npmmirror 镜像与缓存路径） |
 | [nvim/](nvim/) | 基于 lazy.nvim 的 AstroNvim v7 配置（`init.lua`、`lua/`、`lazy-lock.json`） |
 | [pip/](pip/) | pip 配置（`pip.conf`，清华 PyPI 镜像） |
-| [scripts/](scripts/) | 部署、校验、代理与 magpie 展示脚本（`setup.sh`、`restore.sh`、`ci-check.sh`、`check-brewfile.sh`、`mihomo-setup.sh`、`sub2clash.py`、`quota-check.sh`、`usage.sh`）；`privacy-*.sh` 由 privacy.sexy 生成，不入库 |
+| [scripts/](scripts/) | 部署、校验、代理与 magpie 展示脚本（`setup.sh`、`restore.sh`、`ci-check.sh`、`check-brewfile.sh`、`mihomo-setup.sh`、`mihomo-selftest.sh`、`mihomo-bench.sh`、`sub2clash.py`、`quota-check.sh`、`usage.sh`）；`privacy-*.sh` 由 privacy.sexy 生成，不入库 |
 | [starship/](starship/) | Starship 提示符及各模块符号（`starship.toml`） |
 | [tmux/](tmux/) | `tmux.conf`（前缀键、Catppuccin 状态栏、TPM 插件） |
 | [uv/](uv/) | uv 配置（`uv.toml`，清华 PyPI 镜像） |
@@ -471,6 +471,25 @@ mihomo -d ~/.config/mihomo -f ~/.config/mihomo/config.yaml   # 前台运行
 ```
 
 Fish 里有快捷命令：`mh` 前台启动（7890 被别的程序占用会先提示），`mht` 只校验配置；额外参数会透传给 `mihomo`，例如 `mh -v`。`mhs` 跑 `scripts/mihomo-selftest.sh` 链路自检，参数同样透传，例如 `mhs --restart`。
+
+**选节点：`AUTO` 组 vs `mhb` 实测**。`config.yaml` 里除了 `PROXY`（规则引用的组）还有 `AUTO`：`url-test` 按延迟挑最快的存活节点，用 gstatic 的 204 空响应探测，**不消耗流量包**。`PROXY` 默认指向 `AUTO`，也能在面板里手动钉某个节点。
+
+`AUTO` 有三类节点被 `exclude-filter` 排掉，都是实测踩出来的坑：
+
+- `下载专用 | x0.01`：TLS 握手直接失败（`curl: (35) TLS connect error`），HTTPS 全挂——名字骗人，别用。
+- `免费-*`：延迟测不出来（history 为空），稳定性差。
+- `x2` / `x1.5`：流量倍率高于 1 倍，GitHub 下载量大时不划算；`x0.8` 的反而留着。
+
+但**延迟 ≠ 带宽**：实测延迟最低的节点未必下载最快，而且节点带宽本身波动很大（同一节点不同轮次能差 4 倍）。所以要"此刻最快的 GitHub 下载"就实测：
+
+```sh
+mhb              # 测港/日/新主力节点（约 20 个），测完切到最快的
+mhb --all        # 测所有存活节点
+mhb --keep       # 只测不切
+mhb --auto       # 测完切回 AUTO 组
+```
+
+测速文件默认取 GitHub 上的 1.2 MB 文件（`three.js` 的固定 tag 版本），因为测的必须是"到 GitHub 的实际速度"——用第三方测速站的话瓶颈在对方，测出来的排序和 GitHub 对不上。每个节点下一份，候选集约 25 MB，`--all` 约 45 MB。
 
 `scripts/mihomo-setup.sh` 会装一个 LaunchAgent（`~/Library/LaunchAgents/local.mihomo.plist`，`RunAtLoad` + `KeepAlive`）：开机自动用仓库这份配置起 mihomo，进程崩了会自动重启；日志在 `~/.config/mihomo/mihomo.log`（不入库）。手动控制：
 

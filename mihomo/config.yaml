@@ -32,8 +32,26 @@ proxy-providers:
       interval: 300
 
 proxy-groups:
+  # 自动选节点：按延迟挑最快的存活节点。
+  # 用 gstatic 的 204 空响应做探测，不消耗流量包（响应体 0 字节）。
+  # exclude-filter 排掉三类坑：
+  #   - 下载专用 x0.01：TLS 握手直接失败（curl: (35) TLS connect error），HTTPS 全挂
+  #   - 免费节点：延迟测不出（history 为空），稳定性差
+  #   - x2 / x1.5：流量倍率高于 1 倍，GitHub 下载量大时不划算（x0.8 的反而留着）
+  # tolerance 50ms：没有明显更快的节点就不切换，避免来回抖
+  - name: AUTO
+    type: url-test
+    use:
+      - sub
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    tolerance: 50
+    exclude-filter: "下载专用|免费|x2|x1\\.5"
+  # PROXY 是规则里引用的组：默认走 AUTO，也能在面板里手动钉某个节点
   - name: PROXY
     type: select
+    proxies:
+      - AUTO
     use:
       - sub
 
