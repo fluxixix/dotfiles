@@ -28,3 +28,4 @@ kaku/*
 # 其余（proxies.yaml 含节点凭证、GeoIP / GeoSite 数据、缓存与运行状态）由 mihomo 生成
 mihomo/*
 !mihomo/config.yaml
+!mihomo/mihomo.env

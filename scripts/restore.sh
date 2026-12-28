@@ -124,6 +124,17 @@ section "Config dirs"
 for dir in bat btop defi fish ghostty git kaku mihomo npm nvim pip starship tmux uv yazi; do
 	link_dir "$DOTFILES_DIR/$dir" "$CONFIG_DIR/$dir" || true
 done
+
+# ──────────────────────────────────────────────────
+# Config files
+# ──────────────────────────────────────────────────
+section "Config files"
+
+# 不在 XDG 目录下的配置：直接软链到 home 下的固定路径。
+# ~/.ssh 里只管 config，密钥本身不入库（由 setup.sh 生成并进钥匙串）。
+mkdir -p "$HOME/.ssh"
+chmod 700 "$HOME/.ssh"
+link_file "$DOTFILES_DIR/ssh/config" "$HOME/.ssh/config" || true
 # ──────────────────────────────────────────────────
 # Brew bundle
 # ──────────────────────────────────────────────────

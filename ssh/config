@@ -1,0 +1,26 @@
+# SSH 配置模板（~/.ssh/config 软链到本文件，由 scripts/restore.sh 部署）
+#
+# 密钥本身不在仓库里：~/.ssh/github、~/.ssh/gitee 由 scripts/setup.sh 生成并
+# 写入钥匙串，仓库只管这台机器该连哪、用哪个 key。
+#
+# github.com 的 ProxyCommand：SSH 协议不读 http_proxy / https_proxy，Git 的
+# http.proxy 也只对 http(s):// remote 生效，所以 SSH 必须自己显式走 mihomo。
+# 直连 GitHub 实测被限速到 ~60 KiB/s 且传输中途会被掐断，走代理是 ~1.6 MiB/s。
+# 第一个 nc 连不通代理时回落到直连，mihomo 没起来也不至于彻底连不上。
+
+Host gitee.com
+  HostName gitee.com
+  User git
+  AddKeysToAgent yes
+  UseKeychain yes
+  IdentitiesOnly yes
+  IdentityFile ~/.ssh/gitee
+
+Host github.com
+  HostName ssh.github.com
+  Port 443
+  ProxyCommand sh -c 'nc -X 5 -x 127.0.0.1:${MIHOMO_PORT:-7890} %h %p 2>/dev/null || nc %h %p'
+  AddKeysToAgent yes
+  UseKeychain yes
+  IdentitiesOnly yes
+  IdentityFile ~/.ssh/github

@@ -48,8 +48,15 @@ SUB_SERVICE="${MIHOMO_SUB_SERVICE:-mihomo-sub}"
 AGENT_LABEL="${MIHOMO_AGENT_LABEL:-local.mihomo}"
 AGENT_PLIST="$HOME/Library/LaunchAgents/$AGENT_LABEL.plist"
 AGENT_DOMAIN="gui/$(id -u)"
+# 端口的唯一真相源：mihomo/mihomo.env（MIHOMO_PORT）
+if [[ -f "$DOTFILES_DIR/mihomo/mihomo.env" ]]; then
+	# shellcheck source=/dev/null
+	source "$DOTFILES_DIR/mihomo/mihomo.env"
+fi
+MIHOMO_PORT="${MIHOMO_PORT:-7890}"
+
 API="${MIHOMO_API:-http://127.0.0.1:9090}"
-PROXY_ADDR="${MIHOMO_PROXY:-http://127.0.0.1:7890}"
+PROXY_ADDR="${MIHOMO_PROXY:-http://127.0.0.1:$MIHOMO_PORT}"
 
 OFFLINE=0
 RESTART=0
@@ -319,21 +326,42 @@ fi
 
 GROUP_JSON="$(api_get /proxies/PROXY)"
 if [[ -n "$GROUP_JSON" ]]; then
-	GROUP_INFO="$(printf '%s' "$GROUP_JSON" | python3 -c 'import json,sys
+	# PROXY 是 select 组，成员里除了 provider 的节点，还可能有 AUTO 这类分组，
+	# 对账时要只数节点，否则会比 proxies.yaml 多出分组数
+	ALL_PROXIES_JSON="$(api_get /proxies)"
+	GROUP_INFO="$(printf '%s\n%s' "$GROUP_JSON" "$ALL_PROXIES_JSON" | python3 -c 'import json,sys
 try:
-    d = json.load(sys.stdin)
-    print("%d\t%s\t%s" % (len(d.get("all", [])), d.get("now", ""), d.get("type", "")))
+    raw = sys.stdin.read()
+    dec = json.JSONDecoder()
+    objs, idx = [], 0
+    while idx < len(raw):
+        while idx < len(raw) and raw[idx] in " \n\t\r":
+            idx += 1
+        if idx >= len(raw):
+            break
+        obj, idx = dec.raw_decode(raw, idx)
+        objs.append(obj)
+    group = objs[0] if objs else {}
+    allmap = objs[1] if len(objs) > 1 else {}
+    groups = set()
+    for name, p in (allmap.get("proxies") or {}).items():
+        if p.get("type") in ("Selector", "URLTest", "Fallback", "LoadBalance"):
+            groups.add(name)
+    members = group.get("all", [])
+    nodes = [n for n in members if n not in groups]
+    print("%d\t%s\t%s\t%d" % (len(members), group.get("now", ""), group.get("type", ""), len(nodes)))
 except Exception:
-    print("0\t\t")' 2>/dev/null || echo "0		")"
+    print("0\t\t\t0")' 2>/dev/null || echo "0		0")"
 	API_NODES="$(printf '%s' "$GROUP_INFO" | cut -f1)"
 	API_NOW="$(printf '%s' "$GROUP_INFO" | cut -f2)"
+	API_PROXY_NODES="$(printf '%s' "$GROUP_INFO" | cut -f4)"
 	if [[ "${API_NODES:-0}" -gt 0 ]]; then
-		pass "PROXY 分组: ${API_NODES} 个节点，当前选中 ${API_NOW:-未知}"
+		pass "PROXY 分组: ${API_PROXY_NODES:-0} 个节点（组内共 ${API_NODES} 项，含分组），当前选中 ${API_NOW:-未知}"
 	else
 		fail "PROXY 分组没有节点（provider 没加载成功）"
 	fi
-	if [[ "$FILE_NODES" -gt 0 && "${API_NODES:-0}" -gt 0 && "$FILE_NODES" != "$API_NODES" ]]; then
-		fail "PROXY 分组节点数（${API_NODES}）与 proxies.yaml（${FILE_NODES}）不一致，mihomo 可能还在用旧文件（launchctl kickstart -k ${AGENT_DOMAIN}/${AGENT_LABEL}）"
+	if [[ "$FILE_NODES" -gt 0 && "${API_PROXY_NODES:-0}" -gt 0 && "$FILE_NODES" != "$API_PROXY_NODES" ]]; then
+		fail "PROXY 分组节点数（${API_PROXY_NODES}）与 proxies.yaml（${FILE_NODES}）不一致，mihomo 可能还在用旧文件（launchctl kickstart -k ${AGENT_DOMAIN}/${AGENT_LABEL}）"
 	fi
 else
 	fail "读不到 ${API}/proxies/PROXY"

@@ -45,7 +45,16 @@ else
 fi
 
 SUB_SERVICE="${MIHOMO_SUB_SERVICE:-mihomo-sub}"
-PROXY_ADDR="${MIHOMO_PROXY:-http://127.0.0.1:7890}"
+# 端口的唯一真相源：mihomo/mihomo.env（MIHOMO_PORT）
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DOTFILES_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+if [[ -f "$DOTFILES_DIR/mihomo/mihomo.env" ]]; then
+	# shellcheck source=/dev/null
+	source "$DOTFILES_DIR/mihomo/mihomo.env"
+fi
+MIHOMO_PORT="${MIHOMO_PORT:-7890}"
+
+PROXY_ADDR="${MIHOMO_PROXY:-http://127.0.0.1:$MIHOMO_PORT}"
 BAR_WIDTH=24
 
 RAW_ONLY=0

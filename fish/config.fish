@@ -9,6 +9,21 @@ set -gx OMO_SEND_ANONYMOUS_TELEMETRY 0
 set -gx GOPROXY "https://goproxy.cn,direct"
 set -gx GOSUMDB "sum.golang.google.cn"
 
+# ── mihomo 端口
+# 唯一真相源：~/.config/mihomo/mihomo.env（软链到仓库 mihomo/）
+# 读出来供 proxy / mh / ssh 的 ProxyCommand 共用；文件不在时退回 7890
+if not set -q MIHOMO_PORT
+    set -gx MIHOMO_PORT 7890
+end
+set -l mihomo_env $HOME/.config/mihomo/mihomo.env
+if test -f $mihomo_env
+    for line in (cat $mihomo_env)
+        if string match -qr '^\s*MIHOMO_PORT\s*=\s*\d+' -- $line
+            set -gx MIHOMO_PORT (string replace -r '^\s*MIHOMO_PORT\s*=\s*(\d+).*$' '$1' -- $line)
+        end
+    end
+end
+
 # ── Homebrew
 # 默认使用官方源；需要国内镜像（例如未配置 Clash）时可临时 `HOMEBREW_MIRROR=1 bash scripts/restore.sh`，
 # 或在本机 fish 中设置：set -Ux HOMEBREW_MIRROR 1（也可写入 ~/.config/fish/conf.d/local.fish）
@@ -109,9 +124,9 @@ if status is-interactive
     # 额度提醒：开新 shell 时检查一次 magpie 额度（走缓存，不打网络、不拖慢启动）
     quota_warn
 
-    # 终端代理：本地 mihomo（7890）在监听时，新开终端默认挂上代理环境变量
+    # 终端代理：本地 mihomo 在监听时，新开终端默认挂上代理环境变量
     # 当前终端临时关闭用 unproxy；想全局不自动挂：set -U fish_auto_proxy 0（恢复 set -U fish_auto_proxy 1）
-    if test "$fish_auto_proxy" != "0"; and lsof -nP -iTCP:7890 -sTCP:LISTEN >/dev/null 2>&1
+    if test "$fish_auto_proxy" != "0"; and lsof -nP -iTCP:$MIHOMO_PORT -sTCP:LISTEN >/dev/null 2>&1
         proxy -q
     end
 

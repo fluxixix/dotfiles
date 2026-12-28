@@ -118,7 +118,9 @@ else
 
 	touch "$SSH_CONFIG"
 
-	if grep -q "Host github.com" "$SSH_CONFIG"; then
+	if [[ -L "$SSH_CONFIG" ]]; then
+		info "~/.ssh/config 是 dotfiles 管理的软链，跳过写入（要改就去仓库里的 ssh/config）"
+	elif grep -q "Host github.com" "$SSH_CONFIG"; then
 		info "GitHub config already exists in ~/.ssh/config, skipping"
 	else
 		echo "" >>"$SSH_CONFIG"
@@ -184,7 +186,9 @@ else
 
 	touch "$SSH_CONFIG"
 
-	if grep -q "Host gitee.com" "$SSH_CONFIG"; then
+	if [[ -L "$SSH_CONFIG" ]]; then
+		info "~/.ssh/config 是 dotfiles 管理的软链，跳过写入（要改就去仓库里的 ssh/config）"
+	elif grep -q "Host gitee.com" "$SSH_CONFIG"; then
 		info "Gitee config already exists in ~/.ssh/config, skipping"
 	else
 		echo "" >>"$SSH_CONFIG"

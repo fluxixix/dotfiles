@@ -108,11 +108,12 @@ Homebrew 的 `magpie` Cask 只安装 `/Applications/magpie.app`，不提供命�
 | [ghostty/](ghostty/) | Ghostty 终端配置（字体、主题、窗口、键位、剪贴板）与 `shaders/` 自定义光标着色器 |
 | [git/](git/) | 用户信息、Delta（含内联 `mellow-barbet` 主题）、同步策略与全局忽略（`config`、`ignore`）；`http.proxy` 指向 mihomo 7890，让 HTTPS 协议的 git remote 走代理 |
 | [kaku/](kaku/) | Kaku 终端的 Lua 配置（`kaku.lua`，WezTerm 兼容 API）；其余文件由 Kaku 托管，不入库 |
-| [mihomo/](mihomo/) | mihomo 代理基础配置（`config.yaml`：`mixed-port 7890`、国内直连 + `MATCH,PROXY` 兜底、`AUTO` url-test 组按延迟自动选节点）；`proxies.yaml`（节点，含凭证）与 Geo 数据 / 缓存不入库 |
+| [mihomo/](mihomo/) | mihomo 代理基础配置（`config.yaml`：`mixed-port 7890`、国内直连 + `MATCH,PROXY` 兜底、`AUTO` url-test 组按延迟自动选节点）；`mihomo.env` 是端口的唯一真相源；`proxies.yaml`（节点，含凭证）与 Geo 数据 / 缓存不入库 |
 | [npm/](npm/) | npm / pnpm 配置（`npmrc`，npmmirror 镜像与缓存路径） |
 | [nvim/](nvim/) | 基于 lazy.nvim 的 AstroNvim v7 配置（`init.lua`、`lua/`、`lazy-lock.json`） |
 | [pip/](pip/) | pip 配置（`pip.conf`，清华 PyPI 镜像） |
 | [scripts/](scripts/) | 部署、校验、代理与 magpie 展示脚本（`setup.sh`、`restore.sh`、`ci-check.sh`、`check-brewfile.sh`、`mihomo-setup.sh`、`mihomo-selftest.sh`、`mihomo-bench.sh`、`mihomo-quota.sh`、`sub2clash.py`、`quota-check.sh`、`usage.sh`、`purge-opencode-sessions.sh`）；`privacy-*.sh` 由 privacy.sexy 生成，不入库 |
+| [ssh/](ssh/) | SSH 配置模板（`config`）：`~/.ssh/config` 软链到它，含 GitHub 的 `ProxyCommand`（SSH 走 mihomo）；密钥本身不入库 |
 | [starship/](starship/) | Starship 提示符及各模块符号（`starship.toml`） |
 | [tmux/](tmux/) | `tmux.conf`（前缀键、Catppuccin 状态栏、TPM 插件） |
 | [uv/](uv/) | uv 配置（`uv.toml`，清华 PyPI 镜像） |
@@ -146,7 +147,8 @@ flowchart TD
     A["git clone → ~/dotfiles"] --> B["bash scripts/restore.sh"]
     B --> C["准备：创建 ~/.config 与 ~/.hushlogin"]
     C --> D["软链接 15 个配置目录到 ~/.config"]
-    D --> E["brew trust + brew bundle --file=~/dotfiles/Brewfile"]
+    D --> D2["链接 ssh/config 到 ~/.ssh/config"]
+    D2 --> E["brew trust + brew bundle --file=~/dotfiles/Brewfile"]
     E --> F["链接 magpie CLI 到 ~/.local/bin/magpie"]
     F --> G["ya pkg install 恢复 Yazi 插件"]
     G --> G2["kaku init --shell fish 安装 Kaku 集成"]
@@ -464,6 +466,8 @@ magpie sessions read off opencode
 
 `mihomo/` 是 mihomo（Clash Meta 内核）的基础配置，`~/.config/mihomo` 整目录软链到仓库。规则是**国内直连 + 其余兜底走代理**：`GEOSITE,cn` / `GEOIP,cn` 走 `DIRECT`，`MATCH,PROXY` 兜底；`PROXY` 是 `select` 分组，节点全部来自 `proxies.yaml`。端口 `mixed-port: 7890`，与 fish 的 `proxy` / `px` / `unproxy` 对应。
 
+**端口只有一个真相源**：`mihomo/mihomo.env` 里的 `MIHOMO_PORT=7890`。fish 的 `config.fish` 读它并导出 `MIHOMO_PORT`，`proxy` / `px` / `unproxy` / `mh` 和 `scripts/mihomo-*.sh` 都按这个变量拼地址；`ssh/config` 的 `ProxyCommand` 写的是 `${MIHOMO_PORT:-7890}`，跟着环境走。改端口时改 `mihomo.env`，再同步 `mihomo/config.yaml` 的 `mixed-port` 和 `git/config` 的 `http.proxy`（这两处格式不支持变量），最后跑 `bash scripts/ci-check.sh`——里面的「端口口径一致」检查会比对四处，没漏改才会过。
+
 节点文件 `proxies.yaml` 不入库（含节点凭证）。`scripts/mihomo-setup.sh`（`restore.sh` 会调用它，也可以单独跑）的逻辑是：已有 `proxies.yaml` 就直接用，没有就从 Keychain 取订阅链接生成。订阅链接只存本机钥匙串，不进仓库：
 
 ```sh
@@ -564,10 +568,12 @@ curl -s "http://127.0.0.1:9090/proxies/PROXY/delay?url=http%3A%2F%2Fwww.gstatic.
 
 两处都要配，缺一不可：
 
-- **SSH（`git@github.com:`）** → `~/.ssh/config` 的 `ProxyCommand`：`nc -X 5 -x 127.0.0.1:7890 %h %p`（macOS 自带 nc 支持 `-X 5` socks5 与 `-x`）。`scripts/setup.sh` 生成的 `Host github.com` 块已带上这行。
+- **SSH（`git@github.com:`）** → `~/.ssh/config` 的 `ProxyCommand`：`nc -X 5 -x 127.0.0.1:7890 %h %p`（macOS 自带 nc 支持 `-X 5` socks5 与 `-x`）。
 - **HTTPS（`https://github.com/`）** → `git/config` 的 `http.proxy = http://127.0.0.1:7890`，由 Git 的 libcurl 读取。
 
-`~/.ssh/config` 里那条 `ProxyCommand` 写成 `sh -c 'nc -X 5 -x 127.0.0.1:7890 %h %p 2>/dev/null || nc %h %p'`：第一个 `nc` 连不通代理时回落到直连，mihomo 没起来也不会彻底连不上 GitHub。
+`~/.ssh/config` 本身**归 dotfiles 管**：它是软链，指向仓库里的 `ssh/config` 模板（`scripts/restore.sh` 负责链接，密钥本身不入库）。所以换机器跑一遍 `restore.sh` 就有这条 `ProxyCommand`，不用再手敲；`scripts/setup.sh` 发现它是软链时会跳过写入，要改就去改仓库里的 `ssh/config`。
+
+那条 `ProxyCommand` 写成 `sh -c 'nc -X 5 -x 127.0.0.1:${MIHOMO_PORT:-7890} %h %p 2>/dev/null || nc %h %p'`：端口跟着 `MIHOMO_PORT` 走（见上面的「端口只有一个真相源」），第一个 `nc` 连不通代理时回落到直连，mihomo 没起来也不会彻底连不上 GitHub。
 
 链路自检：`scripts/mihomo-selftest.sh` 把「钥匙串订阅 → `proxies.yaml` → `mihomo -t` → LaunchAgent → 控制器/面板 → 真实分流」整条链路跑一遍，逐项输出 `[✓]/[✗]` 并以非零码退出。默认只读，不改任何文件：
 

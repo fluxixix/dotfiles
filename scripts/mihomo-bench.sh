@@ -45,8 +45,17 @@ else
 	C_GRN=""
 fi
 
+# 端口的唯一真相源：mihomo/mihomo.env（MIHOMO_PORT）
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DOTFILES_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+if [[ -f "$DOTFILES_DIR/mihomo/mihomo.env" ]]; then
+	# shellcheck source=/dev/null
+	source "$DOTFILES_DIR/mihomo/mihomo.env"
+fi
+MIHOMO_PORT="${MIHOMO_PORT:-7890}"
+
 API="${MIHOMO_API:-http://127.0.0.1:9090}"
-PROXY_ADDR="${MIHOMO_PROXY:-http://127.0.0.1:7890}"
+PROXY_ADDR="${MIHOMO_PROXY:-http://127.0.0.1:$MIHOMO_PORT}"
 
 # 默认测速文件放在 GitHub 上：测的是"到 GitHub 的实际下载速度"，
 # 而不是某个测速站的速度（后者瓶颈在对方，测出来的排序和 GitHub 对不上）。

@@ -42,7 +42,9 @@ fail() {
 #   scripts  仓库自身的维护脚本
 # 另外，被 .gitignore 忽略的目录（.trae、.qoder、.claude 这类本地工具目录）
 # 会自动跳过，无需在此登记。
-NON_TOOL_DIRS=(.git .github scripts)
+# 不走 XDG 目录部署的顶层目录：仓库自身维护脚本（scripts）、以及文件级
+# 部署的模板目录（ssh/ → ~/.ssh/config）。它们由 restore.sh 单独 link_file。
+NON_TOOL_DIRS=(.git .github scripts ssh)
 
 RUN_STATIC=0
 RUN_CONSISTENCY=0
@@ -333,6 +335,34 @@ run_consistency() {
 			fail "Brewfile tap 缺少 trusted: true: $tl"
 		fi
 	done < <(grep -E '^tap ' "$DOTFILES_DIR/Brewfile" || true)
+
+	# 7. 端口口径一致：mihomo.env 是唯一真相源，其余地方不能各写各的
+	#    （mihomo/config.yaml 和 git/config 的格式不支持变量，只能靠这里兜底）
+	local env_port cfg_port git_port ssh_port
+	env_port="$(grep -oE '^MIHOMO_PORT=[0-9]+' "$DOTFILES_DIR/mihomo/mihomo.env" 2>/dev/null | head -1 | cut -d= -f2)"
+	if [[ -z "$env_port" ]]; then
+		fail "mihomo/mihomo.env 里找不到 MIHOMO_PORT"
+	else
+		cfg_port="$(grep -oE '^mixed-port: [0-9]+' "$DOTFILES_DIR/mihomo/config.yaml" 2>/dev/null | head -1 | awk '{print $2}')"
+		git_port="$(grep -oE 'proxy = http://127\.0\.0\.1:[0-9]+' "$DOTFILES_DIR/git/config" 2>/dev/null | head -1 | grep -oE '[0-9]+$')"
+		ssh_port="$(grep -oE 'MIHOMO_PORT:-[0-9]+' "$DOTFILES_DIR/ssh/config" 2>/dev/null | head -1 | grep -oE '[0-9]+$')"
+		local drift=0
+		[[ "$cfg_port" == "$env_port" ]] || {
+			fail "mihomo/config.yaml 的 mixed-port=${cfg_port:-（无）} ≠ mihomo.env 的 MIHOMO_PORT=${env_port}"
+			drift=1
+		}
+		[[ "$git_port" == "$env_port" ]] || {
+			fail "git/config 的 http.proxy 端口=${git_port:-（无）} ≠ mihomo.env 的 MIHOMO_PORT=${env_port}"
+			drift=1
+		}
+		[[ "$ssh_port" == "$env_port" ]] || {
+			fail "ssh/config 的 ProxyCommand 兜底端口=${ssh_port:-（无）} ≠ mihomo.env 的 MIHOMO_PORT=${env_port}"
+			drift=1
+		}
+		if [[ "$drift" -eq 0 ]]; then
+			pass "端口口径一致（mihomo.env / config.yaml / git config / ssh config 均为 ${env_port}）"
+		fi
+	fi
 }
 
 # ──────────────────────────────────────────────────
