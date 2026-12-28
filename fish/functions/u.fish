@@ -117,15 +117,22 @@ function u --description "Update everything"
     end
 
     _section "Tmux / TPM"
-    # TPM 的并行更新器在插件失败时也可能返回成功，因此改为逐插件 git pull。
+    # TPM 的并行更新器在插件失败时也可能返回成功，因此改为逐插件处理：
+    # 钉了版本的插件 → fetch 后切回固定版本；没钉的 → ff-only pull。
+    # 版本钉在 tmux.conf 的 @plugin 里，这里只认那份清单。
     set -l tpm_plugins (path filter -d ~/.config/tmux/plugins/*)
     if test (count $tpm_plugins) -gt 0
         for plugin in $tpm_plugins
             test -e "$plugin/.git"; or continue
             set -l name (path basename $plugin)
             set -lx GIT_TERMINAL_PROMPT 0
-            _run "$name updated" git -C "$plugin" pull --ff-only
-            and _run "$name submodules updated" git -C "$plugin" submodule update --init --recursive
+            set -l ref (_tpm_plugin_ref $name)
+            if test -n "$ref"
+                _run "$name → $ref" bash -lc "git -C '$plugin' fetch --tags --force && git -C '$plugin' checkout --force '$ref' && git -C '$plugin' submodule update --init --recursive"
+            else
+                _run "$name updated" git -C "$plugin" pull --ff-only
+                and _run "$name submodules updated" git -C "$plugin" submodule update --init --recursive
+            end
         end
     else
         _skip "TPM (~/.config/tmux/plugins not found)"

@@ -384,6 +384,44 @@ run_consistency() {
 			pass "端口字面量没有外溢（除 mihomo.env / config.yaml / git config 外无硬编码端口）"
 		fi
 	fi
+
+	# 9. 依赖钉版本：清单里的每个插件都必须钉死版本，否则新机装出来的
+	#    环境跟现在这台不是一回事（可复现性）
+	local pin_line pin_name
+	local unpinned=0
+	while IFS= read -r pin_line; do
+		[[ -n "$pin_line" ]] || continue
+		case "$pin_line" in
+			\#*) continue ;;
+		esac
+		pin_name="${pin_line%%@*}"
+		if [[ "$pin_line" != *"@"* || "${pin_line#*@}" == "$pin_line" ]]; then
+			fail "fish_plugins 里的 ${pin_name} 没钉版本（应写成 ${pin_name}@tag 或 ${pin_name}@commit）"
+			unpinned=1
+		fi
+	done < <(grep -vE '^\s*(#|$)' "$DOTFILES_DIR/fish/fish_plugins" 2>/dev/null || true)
+	while IFS= read -r pin_line; do
+		[[ -n "$pin_line" ]] || continue
+		pin_name="${pin_line#*@plugin \'}"
+		pin_name="${pin_name%%\'*}"
+		if [[ "$pin_name" != *"#"* ]]; then
+			fail "tmux.conf 的 @plugin ${pin_name} 没钉版本（应写成 owner/repo#tag 或 owner/repo#commit）"
+			unpinned=1
+		fi
+	done < <(grep -E "^set -g @plugin '" "$DOTFILES_DIR/tmux/tmux.conf" 2>/dev/null || true)
+	if [[ "$unpinned" -eq 0 ]]; then
+		pass "依赖清单里的插件全部钉了版本（fish_plugins / tmux @plugin）"
+	fi
+
+	# 10. Brewfile.lock 与 Brewfile 条目一致：新增依赖忘了刷新锁会被拦下
+	if [[ ! -f "$DOTFILES_DIR/Brewfile.lock" ]]; then
+		fail "缺少 Brewfile.lock（跑 bash scripts/brewfile-lock.sh 生成）"
+	elif ! out="$(bash "$DOTFILES_DIR/scripts/brewfile-lock.sh" --check 2>&1)"; then
+		fail "Brewfile.lock 与 Brewfile 不一致："
+		printf '%s\n' "$out" | sed 's/^/    /' >&2
+	else
+		pass "Brewfile.lock 与 Brewfile 条目一致"
+	fi
 }
 
 # ──────────────────────────────────────────────────

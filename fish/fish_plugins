@@ -1,3 +1,6 @@
-jorgebucaran/fisher
-patrickf1/fzf.fish
-rose-pine/fish
+# Fisher 插件清单：每条都钉死版本（tag 或 commit），保证新机装出来的
+# 环境与现在这台一致。改版本只改这里，fisher update 会按钉住的版本走。
+# Fisher 的 ref 语法是 owner/repo@ref（见 fisher --help）。
+jorgebucaran/fisher@5.0.0
+patrickf1/fzf.fish@v12.0
+rose-pine/fish@b4ccaddaafc91d3c991d542830fdf2fb61128ba0

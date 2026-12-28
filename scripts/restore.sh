@@ -125,12 +125,16 @@ fi
 section "TPM"
 
 TPM_DIR="$HOME/.config/tmux/plugins/tpm"
+TPM_REF="$(tmux_plugin_ref tmux-plugins/tpm || true)"
 
 if [[ -d "$TPM_DIR" ]]; then
 	info "TPM already installed, skipping"
 else
-	git clone "$GITHUB_CLONE_BASE/tmux-plugins/tpm" "$TPM_DIR"
-	info "TPM installed"
+	if clone_at_ref "$GITHUB_CLONE_BASE/tmux-plugins/tpm" "$TPM_DIR" "$TPM_REF"; then
+		info "TPM installed (${TPM_REF:-latest})"
+	else
+		die "TPM 克隆失败: $GITHUB_CLONE_BASE/tmux-plugins/tpm"
+	fi
 fi
 
 info "Installing tmux plugins..."
@@ -178,10 +182,13 @@ section "Fisher"
 
 if ! fish -c "functions -q fisher" &>/dev/null; then
 	mkdir -p "$HOME/.local/share/fish/site-functions"
-	if curl --fail --silent --show-error --location "$GITHUB_RAW_BASE/jorgebucaran/fisher/main/functions/fisher.fish" |
+	# Fisher 自身的版本也钉在 fish/fish_plugins 里，装哪版由清单说了算
+	FISHER_REF="$(fisher_plugin_ref jorgebucaran/fisher || true)"
+	FISHER_REF="${FISHER_REF:-main}"
+	if curl --fail --silent --show-error --location "$GITHUB_RAW_BASE/jorgebucaran/fisher/$FISHER_REF/functions/fisher.fish" |
 		fish -c 'source && fisher install jorgebucaran/fisher' &>/dev/null &&
 		fish -c "functions -q fisher" &>/dev/null; then
-		info "Fisher installed"
+		info "Fisher installed (${FISHER_REF})"
 	else
 		warn "Fisher installation failed, skipping plugin installation"
 	fi

@@ -154,3 +154,45 @@ link_file() {
 	ln -s "$src" "$dst"
 	info "Linked file $dst → $src"
 }
+
+# ── 版本钉子 ───────────────────────────────────────────────────────────
+# 依赖清单里钉住的版本是「唯一真相源」，安装与更新都从清单读，不再各自写死。
+
+# 从 fish/fish_plugins 取某个插件钉住的 ref（Fisher 语法：owner/repo@ref）
+fisher_plugin_ref() {
+	local repo="$1" list="${2:-$DOTFILES_DIR/fish/fish_plugins}" line
+	[[ -f "$list" ]] || return 1
+	line="$(grep -E "^${repo}@" "$list" | head -1)" || true
+	[[ -n "$line" ]] || return 1
+	echo "${line#*@}"
+}
+
+# 从 tmux/tmux.conf 的 @plugin 取某个仓库钉住的 ref（TPM 语法：owner/repo#ref）
+tmux_plugin_ref() {
+	local repo="$1" conf="${2:-$DOTFILES_DIR/tmux/tmux.conf}" spec
+	[[ -f "$conf" ]] || return 1
+	spec="$(grep -oE "@plugin '${repo}#[^']+'" "$conf" | head -1)" || true
+	[[ -n "$spec" ]] || return 1
+	spec="${spec#@plugin \'}"
+	spec="${spec%\'}"
+	echo "${spec#${repo}#}"
+}
+
+# 按钉住的 ref 克隆；ref 是 commit SHA 时 --branch 不认，退化成克隆后 checkout
+clone_at_ref() {
+	local url="$1" dest="$2" ref="$3"
+	if [[ -z "$ref" ]]; then
+		git clone "$url" "$dest"
+		return
+	fi
+	if git clone --branch "$ref" --depth 1 "$url" "$dest" 2>/dev/null; then
+		return 0
+	fi
+	if git clone "$url" "$dest" 2>/dev/null &&
+		git -C "$dest" fetch --depth 1 origin "$ref" 2>/dev/null &&
+		git -C "$dest" checkout --force "$ref" 2>/dev/null; then
+		return 0
+	fi
+	rm -rf "$dest"
+	return 1
+}

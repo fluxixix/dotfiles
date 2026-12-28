@@ -1,0 +1,54 @@
+# Brewfile.lock — Homebrew 依赖版本快照
+#
+# 由 scripts/brewfile-lock.sh 生成，请勿手改；改动依赖后重新跑一次。
+# 格式：<tap|formula|cask> <名字> <版本>（版本为 - 表示本机没装）
+#
+# Homebrew 不支持锁版本，这份文件的作用是：
+#   1) 让 CI 发现「Brewfile 改了但锁没刷新」
+#   2) 让 doctor 报告本机与记录之间的版本漂移
+
+tap qeude/tap -
+formula asdf 0.20.2
+formula bat 0.27.0
+formula btop 1.4.8
+formula fastfetch 2.73.1
+formula fd 10.5.2
+formula fish 4.10.0
+formula fzf 0.76.0
+formula gh 2.108.0
+formula git 2.98.0
+formula git-delta 0.25.0
+formula go 1.27.5
+formula jq 1.8.2
+formula mihomo 1.19.36
+formula mole 1.78.0
+formula neovim 0.13.0
+formula node 26.15.1_2
+formula opencode 2.5.1
+formula pnpm 12.30.1
+formula ripgrep 16.0.0
+formula shellcheck 0.12.0
+formula starship 1.28.1
+formula tailscale 1.106.7
+formula tmux 3.8a
+formula tree-sitter-cli 0.27.3
+formula uv 0.14.0
+formula yazi 26.9.1
+cask codex 0.180.0
+cask ego-lite 0.6.6.28
+cask font-fira-code-nerd-font 3.5.1
+cask font-jetbrains-mono-nerd-font 3.5.1
+cask ghostty 1.4.0
+cask homerow 3.0.0
+cask kaku 0.35.0
+cask keyclu 0.33
+cask loop 1.4.2
+cask magpie 0.1.7750
+cask mole-app 1.26.2
+cask mos 4.4.1,20261204.4
+cask motty 0.5.10
+cask obsidian 1.16.2
+cask orbstack 2.3.1,25428
+cask qeude/tap/defi 0.21.0
+cask shottr 1.10.0b
+cask wetype 3.0.4,702
