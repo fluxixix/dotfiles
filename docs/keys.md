@@ -116,6 +116,7 @@
 | `px` | 切换终端代理环境变量（未开启则调用 `proxy`，已开启则调用 `unproxy`） |
 | `quota` | 查看 magpie 各 provider 的额度概览；`quota check` 忽略缓存重新查一次，只在超阈值时打印警告 |
 | `usage` | 查看 magpie 用量统计（tokens / 花费 / 模型 / agent / 每日趋势），可带 `today`、`7d`、`30d`、`all`、`--days N`、`--last 24h` |
+| `doctor` | 诊断本机与仓库是否对得上：部署软链、端口口径、依赖版本漂移、配置可加载、秘密文件权限；带 `--quick` 跳过慢检查 |
 
 ← 返回 [dotfiles 主页](../README.md)
 

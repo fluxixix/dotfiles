@@ -80,7 +80,7 @@ end
 | [npm/](npm/) | npm / pnpm 配置（npmmirror 镜像与缓存路径） |
 | [nvim/](nvim/) | 基于 lazy.nvim 的 AstroNvim v7 配置 |
 | [pip/](pip/) | pip 配置（清华 PyPI 镜像） |
-| [scripts/](scripts/) | 部署（`setup.sh`、`restore.sh`）、校验（`ci-check.sh`、`check-brewfile.sh`）、代理（`mihomo-*.sh`、`sub2clash.py`）、magpie 展示（`quota-check.sh`、`usage.sh`） |
+| [scripts/](scripts/) | 部署（`setup.sh`、`restore.sh`）、校验（`ci-check.sh`、`test-behavior.sh`、`check-brewfile.sh`、`brewfile-lock.sh`）、诊断（`doctor.sh`）、代理（`mihomo-*.sh`、`sub2clash.py`）、magpie 展示（`quota-check.sh`、`usage.sh`）；公共函数在 `scripts/lib/common.sh` |
 | [ssh/](ssh/) | `~/.ssh/config` 模板，含 GitHub 的 `ProxyCommand` |
 | [starship/](starship/) | Starship 提示符与各模块符号 |
 | [tmux/](tmux/) | `tmux.conf`：前缀键 `Ctrl-A`、Catppuccin 状态栏、TPM 插件 |
@@ -136,9 +136,12 @@ flowchart TD
 | `mh` / `mht` / `mhs` | 前台启动 mihomo / 校验配置 / 链路自检 |
 | `mhb` | 实测各节点到 GitHub 的下载速度并切到最快的 |
 | `mhq` | 查机场流量包用量 |
+| `doctor` | 诊断本机与仓库是否对得上（部署、端口、依赖版本、配置可加载） |
 | `yau` / `yaa` / `yad` / `yal` | Yazi 包的升级 / 安装 / 删除 / 列表 |
 
 Ghostty、tmux、Neovim、Yazi、btop 的完整键位表，以及全部 Fish 缩写与函数，见 [docs/keys.md](docs/keys.md)。
+
+想知道「本机跟仓库差在哪」，用 `doctor`（逐项体检）或 `bash scripts/restore.sh --dry-run`（只打印将要做的改动，不动文件）。
 
 ## 🌐 终端代理
 
@@ -170,12 +173,17 @@ CI 与本地共用同一套脚本，提交前跑一下即可复现流水线：
 
 ```sh
 bash scripts/ci-check.sh        # 静态检查 + 仓库一致性检查
+bash scripts/test-behavior.sh   # 行为测试：配置能不能真的被加载
 bash scripts/check-brewfile.sh  # Brewfile 元数据校验（--fetch 会真的下载）
 ```
 
-`ci-check.sh` 覆盖：被跟踪 shell 脚本的 `bash -n` / `shellcheck`、`Brewfile` 的 `ruby -c`、fish 文件的 `fish -n`；部署清单 ↔ 仓库实物 ↔ README 逐项一致；被忽略的文件未被重新跟踪；Brewfile 的 tap 无死条目且都带 `trusted: true`；mihomo 端口四处口径一致。
+`ci-check.sh` 覆盖：被跟踪 shell 脚本的 `bash -n` / `shellcheck`、`Brewfile` 的 `ruby -c`、fish 文件的 `fish -n`；部署清单 ↔ 仓库实物 ↔ README 逐项一致；被忽略的文件未被重新跟踪；Brewfile 的 tap 无死条目且都带 `trusted: true`；mihomo 端口只存在于唯一真相源；依赖清单里的插件都钉了版本；`Brewfile.lock` 与 `Brewfile` 条目一致。
 
-CI 在 GitHub 托管的 arm64 macOS runner 上执行同样两个脚本（仅元数据校验，不下载），触发时机是 push 到 `main`、PR 与手动触发；不覆盖真实的端到端安装验证。
+`test-behavior.sh` 在隔离的临时 HOME 里跑：fish 配置能不能 source、tmux 配置能不能加载、ssh / git 配置能不能解析、关键配置文件格式对不对，以及 fish / ssh / env 三条路径读到的端口是不是同一个。
+
+CI 在 GitHub 托管的 arm64 macOS runner 上执行这三个脚本（仅元数据与行为校验，不下载），触发时机是 push 到 `main`、PR 与手动触发；不覆盖真实的端到端安装验证。
+
+本机想自查，跑 `doctor`：它会逐项检查部署、端口、依赖版本漂移与配置可加载，并给出修复命令。
 
 ## 📚 深入文档
 

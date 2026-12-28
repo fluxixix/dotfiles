@@ -117,6 +117,9 @@ setup_homebrew_mirror() {
 }
 
 # ── Symlinks ────────────────────────────────────────────────────────────
+# DRY_RUN=1 时只打印「将要做什么」，不碰文件系统。
+DRY_RUN="${DRY_RUN:-0}"
+
 # 目录软链：目标已存在且不是软链时拒绝覆盖（用户可能有自己的配置）。
 link_dir() {
 	local src="$1" dst="$2"
@@ -126,10 +129,22 @@ link_dir() {
 	fi
 	mkdir -p "$(dirname "$dst")"
 	if [[ -L "$dst" ]]; then
+		if [[ "$(readlink "$dst")" == "$src" ]]; then
+			[[ "$DRY_RUN" -eq 1 ]] && info "[dry-run] $dst 已指向 ${src}，无需改动"
+			return 0
+		fi
+		if [[ "$DRY_RUN" -eq 1 ]]; then
+			info "[dry-run] $dst 将改指向 $src"
+			return 0
+		fi
 		rm "$dst"
 	elif [[ -e "$dst" ]]; then
 		warn "$dst exists and is not a symlink, refusing to replace it"
 		return 1
+	fi
+	if [[ "$DRY_RUN" -eq 1 ]]; then
+		info "[dry-run] 将创建软链 $dst → $src"
+		return 0
 	fi
 	ln -s "$src" "$dst"
 	info "Linked dir  $dst → $src"
@@ -145,11 +160,27 @@ link_file() {
 	fi
 	mkdir -p "$(dirname "$dst")"
 	if [[ -L "$dst" ]]; then
+		if [[ "$(readlink "$dst")" == "$src" ]]; then
+			[[ "$DRY_RUN" -eq 1 ]] && info "[dry-run] $dst 已指向 ${src}，无需改动"
+			return 0
+		fi
+		if [[ "$DRY_RUN" -eq 1 ]]; then
+			info "[dry-run] $dst 将改指向 $src"
+			return 0
+		fi
 		rm "$dst"
 	elif [[ -e "$dst" ]]; then
+		if [[ "$DRY_RUN" -eq 1 ]]; then
+			info "[dry-run] $dst 是真实文件，将备份后接管为 $src"
+			return 0
+		fi
 		backup="${dst}.bak.$(date +%Y%m%d%H%M%S)"
-	mv "$dst" "$backup"
+		mv "$dst" "$backup"
 		warn "$dst exists and is not a symlink, backed up to $backup"
+	fi
+	if [[ "$DRY_RUN" -eq 1 ]]; then
+		info "[dry-run] 将创建软链 $dst → $src"
+		return 0
 	fi
 	ln -s "$src" "$dst"
 	info "Linked file $dst → $src"

@@ -8,7 +8,7 @@
 
 `mihomo/` 是 mihomo（Clash Meta 内核）的基础配置，`~/.config/mihomo` 整目录软链到仓库。规则是**国内直连 + 其余兜底走代理**：`GEOSITE,cn` / `GEOIP,cn` 走 `DIRECT`，`MATCH,PROXY` 兜底；`PROXY` 是 `select` 分组，节点全部来自 `proxies.yaml`。
 
-**端口只有一个真相源**：`mihomo/mihomo.env` 里的 `MIHOMO_PORT=7890`。fish 的 `config.fish` 读它并导出 `MIHOMO_PORT`，`proxy` / `px` / `unproxy` / `mh` 和 `scripts/mihomo-*.sh` 都按这个变量拼地址；`ssh/config` 的 `ProxyCommand` 写的是 `${MIHOMO_PORT:-7890}`，跟着环境走。改端口时改 `mihomo.env`，再同步 `mihomo/config.yaml` 的 `mixed-port` 和 `git/config` 的 `http.proxy`（这两处格式不支持变量），最后跑 `bash scripts/ci-check.sh`——里面的「端口口径一致」检查会比对四处，没漏改才会过。
+**端口只有一个真相源**：`mihomo/mihomo.env` 里的 `MIHOMO_PORT=7890`。fish 的 `config.fish` 读它并导出 `MIHOMO_PORT`，`proxy` / `px` / `unproxy` / `mh` 和 `scripts/mihomo-*.sh` 都按这个变量拼地址；`ssh/config` 的 `ProxyCommand` 每次连接时现场读 `~/.config/mihomo/mihomo.env` 拿端口，不依赖环境变量、不写字面量。改端口时改 `mihomo.env`，再同步 `mihomo/config.yaml` 的 `mixed-port` 和 `git/config` 的 `http.proxy`（这两处格式不支持变量），最后跑 `bash scripts/ci-check.sh`——里面的「端口口径一致」检查会比对这几处，并禁止端口字面量出现在其他任何地方。
 
 **mihomo 后台自启 ≠ 终端自动走代理**：LaunchAgent 只把代理服务跑在 `127.0.0.1:7890` 上（没开 TUN），终端命令靠 `http_proxy` 等环境变量找到它。`fish/config.fish` 在交互式 shell 启动时会检测端口是否有进程监听，有就自动执行 `proxy -q`（不打印横幅）：
 
@@ -128,7 +128,7 @@ curl -s "http://127.0.0.1:9090/proxies/PROXY/delay?url=http%3A%2F%2Fwww.gstatic.
 
 `~/.ssh/config` 本身**归 dotfiles 管**：它是软链，指向仓库里的 `ssh/config` 模板（`scripts/restore.sh` 负责链接，密钥本身不入库）。所以换机器跑一遍 `restore.sh` 就有这条 `ProxyCommand`，不用再手敲；`scripts/setup.sh` 发现它是软链时会跳过写入，要改就去改仓库里的 `ssh/config`。
 
-那条 `ProxyCommand` 写成 `sh -c 'nc -X 5 -x 127.0.0.1:${MIHOMO_PORT:-7890} %h %p 2>/dev/null || nc %h %p'`：端口跟着 `MIHOMO_PORT` 走，第一个 `nc` 连不通代理时回落到直连，mihomo 没起来也不会彻底连不上 GitHub。
+那条 `ProxyCommand` 写成 `sh -c 'p=$(sed -n "s/^MIHOMO_PORT=\([0-9]\{1,\}\).*/\1/p" "$HOME/.config/mihomo/mihomo.env" 2>/dev/null); if [ -n "$p" ]; then nc -X 5 -x "127.0.0.1:$p" %h %p 2>/dev/null || nc %h %p; else nc %h %p; fi'`：端口从真相源现读，第一个 `nc` 连不通代理时回落到直连，读不到端口（文件不存在）时直接直连，mihomo 没起来也不会彻底连不上 GitHub。
 
 ### 自检
 

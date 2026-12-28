@@ -3,9 +3,18 @@
 set -Eeuo pipefail
 IFS=$'\n\t'
 
-# ──────────────────────────────────────────────────
-# Colors & logging
-# ──────────────────────────────────────────────────
+# --dry-run: print what would change, touch nothing
+DRY_RUN=0
+case "${1:-}" in
+	--dry-run) DRY_RUN=1 ;;
+	-h | --help)
+		echo "usage: bash scripts/restore.sh [--dry-run]"
+		echo "  --dry-run  only print the planned changes, change nothing"
+		exit 0
+		;;
+esac
+
+# 日志、路径、端口、镜像探测与软链逻辑都在 scripts/lib/common.sh 里
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=scripts/lib/common.sh
 source "$SCRIPT_DIR/lib/common.sh"
@@ -47,6 +56,23 @@ section "Config files"
 mkdir -p "$HOME/.ssh"
 chmod 700 "$HOME/.ssh"
 link_file "$DOTFILES_DIR/ssh/config" "$HOME/.ssh/config" || true
+
+# ── Dry run：软链层的差异已经打印完，剩下的步骤会改动系统状态，跳过 ──
+if [[ "$DRY_RUN" -eq 1 ]]; then
+	section "Dry run 摘要"
+	echo "软链层的差异如上。以下步骤会改动系统状态，dry-run 下不执行："
+	echo "    - brew bundle（安装 / 升级依赖）"
+	echo "    - mihomo 节点生成与开机自启"
+	echo "    - magpie CLI 链接"
+	echo "    - Yazi 插件安装"
+	echo "    - Kaku shell 集成"
+	echo "    - TPM 与 tmux 插件安装"
+	echo "    - secrets.fish 模板创建"
+	echo "    - 默认 shell 切换（/etc/shells + chsh）"
+	echo "    - Fisher 插件安装"
+	exit 0
+fi
+
 # ──────────────────────────────────────────────────
 # Brew bundle
 # ──────────────────────────────────────────────────

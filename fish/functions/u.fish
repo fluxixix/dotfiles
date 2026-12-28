@@ -128,7 +128,7 @@ function u --description "Update everything"
             set -lx GIT_TERMINAL_PROMPT 0
             set -l ref (_tpm_plugin_ref $name)
             if test -n "$ref"
-                _run "$name → $ref" bash -lc "git -C '$plugin' fetch --tags --force && git -C '$plugin' checkout --force '$ref' && git -C '$plugin' submodule update --init --recursive"
+                _run "$name → $ref" bash -lc "git -C '$plugin' -c advice.detachedHead=false fetch --tags --force && git -C '$plugin' -c advice.detachedHead=false checkout --force '$ref' && git -C '$plugin' submodule update --init --recursive"
             else
                 _run "$name updated" git -C "$plugin" pull --ff-only
                 and _run "$name submodules updated" git -C "$plugin" submodule update --init --recursive
@@ -153,6 +153,16 @@ function u --description "Update everything"
         mo purge
     else
         _skip "mo (mole)"
+    end
+
+    # ── Brewfile.lock 快照 ───────────────────────────────────────────────────
+    # Homebrew 不锁版本，Brewfile.lock 记的是「本机实际装了什么版本」，
+    # 所以更新完顺手刷新它，doctor / CI 才能据此发现依赖漂移。
+    set -l repo_dir (status dirname)/../..
+    if test -f $repo_dir/scripts/brewfile-lock.sh
+        _run "Brewfile.lock 快照已刷新" bash $repo_dir/scripts/brewfile-lock.sh
+    else
+        _skip "Brewfile.lock（找不到 scripts/brewfile-lock.sh）"
     end
 
     # ── Done ──────────────────────────────────────────────────────────────────

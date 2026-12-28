@@ -144,7 +144,7 @@ http_code() {
 }
 
 fetch_sub() {
-	# 拉订阅到 $SUB_FILE，结果写进全局 SUB_CODE / SUB_RC；$@ 为额外 curl 参数（如 -x 代理）
+	# 拉订阅到 ${SUB_FILE}，结果写进全局 SUB_CODE / SUB_RC；$@ 为额外 curl 参数（如 -x 代理）
 	local code rc
 	code="$(curl -sL -H 'User-Agent: clash.meta' --connect-timeout 10 -m 30 -o "$SUB_FILE" -w '%{http_code}' "$@" "$SUB_URL" 2>/dev/null)" && rc=0 || rc=$?
 	SUB_CODE="${code:-000}"

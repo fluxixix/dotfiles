@@ -28,6 +28,10 @@ bash ~/dotfiles/scripts/restore.sh
 
 公开仓库用 HTTPS 匿名可读，不用先配 SSH key；已经有 GitHub SSH key 的换成 `git@github.com:fluxixix/dotfiles.git` 更省事，推送也方便。
 
+`restore.sh` 还会把 `ssh/config` 软链到 `~/.ssh/config`。这个文件**只有一个所有者**：仓库里的模板。若目标已存在且不是软链，会先备份成 `~/.ssh/config.bak.<时间戳>` 再接管，不会丢你原来的内容。
+
+想先看看会改动什么再动手，用 `--dry-run`：它只打印软链层的实际差异（哪些已就位、哪些会新建、哪些会改指向、哪些会被备份接管），不动任何文件，也不跑包管理器。
+
 只想手动链接、不跑完整脚本的话，等价的 Fish 写法如下（目录清单与 `restore.sh` 一致）：
 
 ```fish

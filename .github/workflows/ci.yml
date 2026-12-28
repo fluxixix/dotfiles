@@ -31,13 +31,17 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@v7
 
-      - name: 安装校验工具（shellcheck / fish，已安装则跳过）
+      - name: 安装校验工具（shellcheck / fish / tmux，已安装则跳过）
         run: |
           brew list --formula shellcheck >/dev/null 2>&1 || brew install shellcheck
           brew list --formula fish >/dev/null 2>&1 || brew install fish
+          brew list --formula tmux >/dev/null 2>&1 || brew install tmux
 
       - name: 静态检查 + 仓库一致性检查
         run: bash scripts/ci-check.sh --all
+
+      - name: 行为测试（配置能不能真的被加载）
+        run: bash scripts/test-behavior.sh
 
       - name: 校验 Brewfile 条目
         run: bash scripts/check-brewfile.sh
