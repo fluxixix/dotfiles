@@ -23,18 +23,25 @@
 set -Eeuo pipefail
 IFS=$'\n\t'
 
-if [[ -n "${NO_COLOR:-}" ]]; then
-	GREEN=''
-	YELLOW=''
-	RED=''
-	BOLD=''
-	NC=''
+# 颜色：$'...' 是 ANSI-C quoting，变量里存的是真的 ESC 字节。
+# 写成 '\033[...' 会变成字面量，终端上直接显示 \033[... 这种文本。
+# 只在 stdout 是终端、且没设 NO_COLOR 时才启用。
+if [[ -z "${NO_COLOR:-}" && -t 1 ]]; then
+	COLORED=1
+	C_OFF=$'\033[0m'
+	C_BOLD=$'\033[1m'
+	C_DIM=$'\033[2m'
+	C_GRN=$'\033[32m'
+	C_YEL=$'\033[33m'
+	C_RED=$'\033[31m'
 else
-	GREEN='\033[0;32m'
-	YELLOW='\033[1;33m'
-	RED='\033[0;31m'
-	BOLD='\033[1m'
-	NC='\033[0m'
+	COLORED=0
+	C_OFF=""
+	C_BOLD=""
+	C_DIM=""
+	C_GRN=""
+	C_YEL=""
+	C_RED=""
 fi
 
 SUB_SERVICE="${MIHOMO_SUB_SERVICE:-mihomo-sub}"
@@ -49,7 +56,7 @@ usage() {
 }
 
 die() {
-	printf '%s%s%s\n' "$RED" "$*" "$NC" >&2
+	printf '%s%s%s\n' "$C_RED" "$*" "$C_OFF" >&2
 	exit 1
 }
 
@@ -77,7 +84,7 @@ command -v curl >/dev/null 2>&1 || die "缺少 curl"
 
 if ! SUB_URL="$(security find-generic-password -s "$SUB_SERVICE" -a "$USER" -w 2>/dev/null)" ||
 	[[ -z "$SUB_URL" ]]; then
-	die "钥匙串里读不到订阅（service=$SUB_SERVICE），先跑 scripts/mihomo-setup.sh"
+	die "钥匙串里读不到订阅（service=${SUB_SERVICE}），先跑 scripts/mihomo-setup.sh"
 fi
 
 SUB_HOST="$(printf '%s' "$SUB_URL" | sed -E 's#^[a-zA-Z]+://([^/?]+).*#\1#')"
@@ -120,23 +127,22 @@ pct="$(awk -v u="$used" -v t="$total" 'BEGIN { if (t > 0) printf "%.1f", u * 100
 fmt_bytes() {
 	awk -v b="$1" 'BEGIN {
 		split("B KiB MiB GiB TiB PiB", u, " ")
-	i = 1
-	while (b >= 1024 && i < 6) { b /= 1024; i++ }
-	if (i == 1) printf "%d %s", b, u[i]
-	else printf "%.1f %s", b, u[i]
+		i = 1
+		while (b >= 1024 && i < 6) { b /= 1024; i++ }
+		if (i == 1) printf "%d %s", b, u[i]
+		else printf "%.1f %s", b, u[i]
 	}'
 }
 
 NOW_EPOCH="$(date +%s)"
+EXPIRE_DATE=""
+DAYS_LEFT=""
+DAILY=""
 if [[ -n "$expire" && "$expire" -gt 0 ]]; then
 	EXPIRE_DATE="$(date -r "$expire" '+%Y-%m-%d' 2>/dev/null || true)"
 	DAYS_LEFT="$((expire - NOW_EPOCH))"
 	DAYS_LEFT="$(awk -v d="$DAYS_LEFT" 'BEGIN { printf "%d", int(d / 86400) }')"
 	DAILY="$(awk -v r="$remain" -v d="$DAYS_LEFT" 'BEGIN { if (d > 0) printf "%.2f", r / d / 1073741824; else print "0.00" }')"
-else
-	EXPIRE_DATE=""
-	DAYS_LEFT=""
-	DAILY=""
 fi
 
 if [[ "$AS_JSON" -eq 1 ]]; then
@@ -145,9 +151,9 @@ if [[ "$AS_JSON" -eq 1 ]]; then
 	exit 0
 fi
 
-# 进度条：已用部分从绿经黄到红沿位置渐变，空槽暗灰；无色时靠 ▰ / ▱ 形状区分
+# 进度条：已用部分沿位置从绿经黄到红渐变，空槽暗灰；无色时靠实心/空心格区分
 bar() {
-	awk -v u="$pct" -v w="$BAR_WIDTH" -v colored="$([[ -n "$NO_COLOR" ]] && echo 0 || echo 1)" '
+	awk -v u="$pct" -v w="$BAR_WIDTH" -v colored="$COLORED" '
 	function mix(a, b, t) { return int(a + (b - a) * t + 0.5) }
 	function grad(p,    t, r, g, b) {
 		if (p < 0.5) {
@@ -177,19 +183,36 @@ bar() {
 	}'
 }
 
-printf '%s机场流量%s  %s\n' "$BOLD" "$NC" "$SUB_HOST"
-printf '  %s\n' "$(bar) ${pct}%"
-printf '  已用   %s / %s\n' "$(fmt_bytes "$used")" "$(fmt_bytes "$total")"
-printf '  上传   %s\n' "$(fmt_bytes "$upload")"
-printf '  下载   %s\n' "$(fmt_bytes "$download")"
-printf '  剩余   %s\n' "$(fmt_bytes "$remain")"
+# 百分比配色：不过半绿、80% 以上黄、再高红
+pct_color() {
+	[[ "$COLORED" -eq 1 ]] || return
+	if awk -v p="$pct" 'BEGIN { exit !(p >= 80) }'; then
+		printf '%s' "$C_RED"
+	elif awk -v p="$pct" 'BEGIN { exit !(p >= 50) }'; then
+		printf '%s' "$C_YEL"
+	else
+		printf '%s' "$C_GRN"
+	fi
+}
+
+# 一行：标签 + 4 空格对齐（标签都是两个汉字，终端里占 4 列），值用亮色
+row() {
+	local label="$1" value="$2"
+	printf '  %s%s%s    %s%s%s%s\n' "$C_DIM" "$label" "$C_OFF" "$C_BOLD" "$value" "$C_OFF"
+}
+
+printf '\n%s机场流量%s %s·%s %s\n' "$C_BOLD" "$C_OFF" "$C_DIM" "$C_OFF" "$SUB_HOST"
+printf '  %s %s%6s%%%s\n' "$(bar)" "$(pct_color)" "$pct" "$C_OFF"
+row "已用" "$(fmt_bytes "$used") / $(fmt_bytes "$total")"
+row "剩余" "$(fmt_bytes "$remain")"
 if [[ -n "$EXPIRE_DATE" ]]; then
-	printf '  到期   %s（还有 %s 天）\n' "$EXPIRE_DATE" "$DAYS_LEFT"
-	printf '  日均可用 %s GiB\n' "$DAILY"
+	row "到期" "$EXPIRE_DATE (还有 $DAYS_LEFT 天)"
+	row "日均" "$DAILY GiB/天"
 fi
+printf '  %s↑ 上传 %s   ↓ 下载 %s%s\n' "$C_DIM" "$(fmt_bytes "$upload")" "$(fmt_bytes "$download")" "$C_OFF"
 
 if [[ "$total" -gt 0 ]] && awk -v r="$remain" -v t="$total" 'BEGIN { exit !(r * 100 / t < 20) }'; then
-	printf '\n%s⚠ 剩余不足 20%%，省着点用（mhb --all 一次要 45MB）%s\n' "$YELLOW" "$NC"
+	printf '\n  %s⚠ 剩余不足 20%%，省着点用（mhb --all 一次 45MB）%s\n' "$C_YEL" "$C_OFF"
 elif [[ "$total" -gt 0 ]] && awk -v u="$used" -v t="$total" 'BEGIN { exit !(u * 100 / t < 10) }'; then
-	printf '\n%s✓ 流量还充裕%s\n' "$GREEN" "$NC"
+	printf '\n  %s✓ 流量还充裕%s\n' "$C_GRN" "$C_OFF"
 fi

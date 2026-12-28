@@ -28,18 +28,21 @@
 set -Eeuo pipefail
 IFS=$'\n\t'
 
-if [[ -n "${NO_COLOR:-}" ]]; then
-	GREEN=''
-	YELLOW=''
-	RED=''
-	BOLD=''
-	NC=''
+# 颜色：$'...' 是 ANSI-C quoting，变量里存的是真的 ESC 字节。
+# 写成 '\033[...' 会变成字面量，终端上直接显示 \033[... 这种文本。
+# 只在 stdout 是终端、且没设 NO_COLOR 时才启用。
+if [[ -z "${NO_COLOR:-}" && -t 1 ]]; then
+	C_OFF=$'\033[0m'
+	C_BOLD=$'\033[1m'
+	C_YEL=$'\033[33m'
+	C_RED=$'\033[31m'
+	C_GRN=$'\033[32m'
 else
-	GREEN='\033[0;32m'
-	YELLOW='\033[1;33m'
-	RED='\033[0;31m'
-	BOLD='\033[1m'
-	NC='\033[0m'
+	C_OFF=""
+	C_BOLD=""
+	C_YEL=""
+	C_RED=""
+	C_GRN=""
 fi
 
 API="${MIHOMO_API:-http://127.0.0.1:9090}"
@@ -60,12 +63,12 @@ usage() {
 }
 
 die() {
-	printf '%s%s%s\n' "$RED" "$*" "$NC" >&2
+	printf '%s%s%s\n' "$C_RED" "$*" "$C_OFF" >&2
 	exit 1
 }
 
 info() {
-	printf '%s%s%s\n' "$GREEN" "$*" "$NC"
+	printf '%s%s%s\n' "$C_GRN" "$*" "$C_OFF"
 }
 
 while [[ $# -gt 0 ]]; do
@@ -100,7 +103,7 @@ command -v curl >/dev/null 2>&1 || die "缺少 curl"
 command -v jq >/dev/null 2>&1 || die "缺少 jq（brew install jq）"
 
 if ! curl -fsS -m 5 "$API/version" >/dev/null 2>&1; then
-	die "连不上 mihomo 控制 API：$API（mihomo 起了吗？看看 7890 / 9090 有没有在监听）"
+	die "连不上 mihomo 控制 API：${API}（mihomo 起了吗？看看 7890 / 9090 有没有在监听）"
 fi
 
 if ! lsof -nP -iTCP:7890 -sTCP:LISTEN >/dev/null 2>&1; then
@@ -124,7 +127,7 @@ fi
 [[ -n "$CANDIDATES" ]] || die "没有可测的节点"
 
 NODE_COUNT="$(printf '%s\n' "$CANDIDATES" | wc -l | tr -d ' ')"
-printf '%s%s%s\n' "$BOLD" "mihomo-bench：测 ${NODE_COUNT} 个节点，测速文件 ${TEST_URL}" "$NC"
+printf '%s%s%s\n' "$C_BOLD" "mihomo-bench：测 ${NODE_COUNT} 个节点，测速文件 ${TEST_URL}" "$C_OFF"
 printf '%s\n' "（每个节点下载一次测速文件，流量约 $((NODE_COUNT * 13 / 10))MB）"
 
 switch_to() {
@@ -155,7 +158,7 @@ while IFS= read -r node; do
 	secs="$(printf '%s' "$out" | awk '{print $2}')"
 	code="$(printf '%s' "$out" | awk '{print $3}')"
 	if [[ "$code" != "200" ]] || [[ "${speed%%.*}" -lt 1 ]]; then
-	printf '  %-28s %s\n' "$node" "${YELLOW}失败 (http=$code)${NC}"
+	printf '  %-28s %s\n' "$node" "${C_YEL}失败 (http=$code)${C_OFF}"
 	continue
 	fi
 	kbs="$(awk -v b="$speed" 'BEGIN{printf "%.0f", b/1024}')"
@@ -171,16 +174,16 @@ done <<<"$CANDIDATES"
 BEST="$(printf '%s' "$RESULTS" | sort -rn | head -1 | cut -f2)"
 BEST_KB="$(printf '%s' "$RESULTS" | sort -rn | head -1 | cut -f1)"
 
-printf '\n%s最快：%s（%s KB/s）%s\n' "$BOLD" "$BEST" "$BEST_KB" "$NC"
+printf '\n%s最快：%s（%s KB/s）%s\n' "$C_BOLD" "$BEST" "$BEST_KB" "$C_OFF"
 
 if [[ "$KEEP" -eq 1 ]]; then
 	switch_to "$ORIGINAL"
-	printf '%s已保持原节点：%s%s\n' "$GREEN" "$ORIGINAL" "$NC"
+	printf '%s已保持原节点：%s%s\n' "$C_GRN" "$ORIGINAL" "$C_OFF"
 elif [[ "$GO_AUTO" -eq 1 ]]; then
 	switch_to "AUTO"
-	printf '%s已切回 AUTO 组%s\n' "$GREEN" "$NC"
+	printf '%s已切回 AUTO 组%s\n' "$C_GRN" "$C_OFF"
 else
 	switch_to "$BEST"
-	printf '%s已切到 %s%s\n' "$GREEN" "$BEST" "$NC"
+	printf '%s已切到 %s%s\n' "$C_GRN" "$BEST" "$C_OFF"
 	printf '  想要自动选节点：mhb --auto\n'
 fi
