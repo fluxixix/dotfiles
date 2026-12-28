@@ -87,8 +87,11 @@ end
 | [uv/](uv/) | uv 配置（清华 PyPI 镜像） |
 | [yazi/](yazi/) | 文件管理器配置与包清单 |
 | [Brewfile](Brewfile) | Homebrew Formula 与 Cask 依赖清单 |
+| [Brewfile.lock](Brewfile.lock) | 本机 Homebrew 依赖版本快照（`bash scripts/brewfile-lock.sh` 刷新，CI 校验与 Brewfile 一致） |
 
 技术栈：Ghostty / Kaku · Fish + Fisher · Starship · tmux + TPM · AstroNvim · Yazi + bat · fd + ripgrep + fzf（`Ctrl-G` 实时搜索） · git + Delta · Homebrew。
+
+依赖全部钉了版本：fish 与 tmux 插件的版本写在各自的清单里（`fish/fish_plugins`、`tmux/tmux.conf`），Homebrew 的版本记在 `Brewfile.lock` 里，Neovim 插件由 `nvim/lazy-lock.json` 锁住。新机装出来的环境和现在这台是对得上的。
 
 以下内容由包管理器恢复，不入库：`yazi/plugins/`、`yazi/flavors/`、`fish/completions/`、`fish/conf.d/`（`secrets.fish`、`local.fish` 放这里）、`tmux/plugins/` 及部分 Fisher / fzf 生成的函数；`kaku/` 下除 `kaku.lua` 外的全部内容由 `kaku init` 恢复；`scripts/privacy-*.sh` 是 privacy.sexy 的产物。
 

@@ -109,5 +109,18 @@ flowchart LR
 
 Kaku 同样整目录软链（`~/.config/kaku` → `kaku/`），但只有 `kaku.lua` 入库：Kaku 会往同一目录写 `assistant.toml`、AI 会话与记忆、`fish/` 与 `tmux/` 集成以及运行状态，这些都由 `.gitignore` 排除、由 `kaku init` 重新生成。
 
+## 装出来的环境是可复现的
+
+新机 `restore.sh` 之后的环境，和现在这台对得上，靠的是四份「钉子」：
+
+| 依赖 | 版本钉在哪 | 谁负责按它装 |
+| --- | --- | --- |
+| Fish 插件 | [fish/fish_plugins](../fish/fish_plugins)（`owner/repo@ref`） | `restore.sh` 按钉住的版本装 Fisher，`fisher update` 也认这个 ref |
+| tmux 插件 | [tmux/tmux.conf](../tmux/tmux.conf) 的 `@plugin`（`owner/repo#ref`） | `restore.sh` 按它克隆 TPM，`u` 把插件同步回固定版本 |
+| Neovim 插件 | [nvim/lazy-lock.json](../nvim/lazy-lock.json) | lazy.nvim 自带 |
+| Homebrew | [Brewfile.lock](../Brewfile.lock)（版本快照） | Homebrew 不支持锁版本，用快照记录；`bash scripts/brewfile-lock.sh` 刷新，CI 校验条目与 Brewfile 一致 |
+
+升级某个依赖是显式动作：改清单里那一行，跑 `u`（或 `restore.sh`），提交。这样「环境变了」永远对应一次可回看的 diff，而不是某天突然发现插件行为不一样了。
+
 ← 返回 [dotfiles 主页](../README.md)
 
