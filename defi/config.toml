@@ -1,0 +1,23 @@
+[layout]
+always_center_single_column = true
+outer_top_gap = 8.0
+outer_right_gap = 8.0
+outer_bottom_gap = 8.0
+outer_left_gap = 8.0
+gaps = 0.0
+
+[input]
+focus_follows_mouse = false
+scroll_gestures = true
+overview_gesture = true
+overview_gesture_fingers = 3
+
+[decorations.borders]
+
+[overview]
+free_scroll = true
+pinch_zoom = true
+
+[menu_bar]
+workspace_style = "icon"
+indicator = "dot"

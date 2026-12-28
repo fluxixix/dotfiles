@@ -65,7 +65,7 @@ bash ~/dotfiles/scripts/restore.sh
 
 ```fish
 mkdir -p ~/.config
-for dir in bat btop fish ghostty git kaku mihomo npm nvim pip starship tmux uv yazi
+for dir in bat btop defi fish ghostty git kaku mihomo npm nvim pip starship tmux uv yazi
     ln -s ~/dotfiles/$dir ~/.config/$dir
 end
 ```
@@ -103,6 +103,7 @@ Homebrew 的 `magpie` Cask 只安装 `/Applications/magpie.app`，不提供命�
 | --- | --- |
 | [bat/](bat/) | bat 配置（默认 `--theme="Catppuccin Mocha"`，主题由 bat 内置提供） |
 | [btop/](btop/) | btop 资源监视器配置（`btop.conf`，greyscale 主题、`vim_keys`、预设布局） |
+| [defi/](defi/) | Defi 窗口管理器配置（`config.toml`：外边距 8px、手势总览、菜单栏图标样式） |
 | [fish/](fish/) | `config.fish`（环境变量、PATH、缩写、fzf、7890 在监听时自动挂终端代理）、`functions/`（`u`、`y`、`proxy`、`unproxy`、`px`、`ripgrep_search`、`quota`、`quota_warn`、`usage`、`mh`、`mht`、`mhs`）、`secrets.example.fish` 模板与 `themes/`（Rosé Pine 主题）；`fish_plugins` 为 Fisher 插件清单 |
 | [ghostty/](ghostty/) | Ghostty 终端配置（字体、主题、窗口、键位、剪贴板）与 `shaders/` 自定义光标着色器 |
 | [git/](git/) | 用户信息、Delta（含内联 `mellow-barbet` 主题）、同步策略与全局忽略（`config`、`ignore`） |
@@ -126,6 +127,7 @@ Homebrew 的 `magpie` Cask 只安装 `/Applications/magpie.app`，不提供命�
 | --- | --- | --- |
 | 终端 | Ghostty（默认，含自定义光标着色器） | [ghostty/](ghostty/) |
 | 终端（可选） | Kaku（WezTerm 系，AI 状态 / 远程 / `kaku cli`） | [kaku/](kaku/) |
+| 窗口管理 | Defi（平铺式窗口管理器，来自 `qeude/tap`） | [defi/](defi/) |
 | Shell | Fish + Fisher 插件 | [fish/](fish/) |
 | 提示符 | Starship | [starship/](starship/) |
 | 多路复用 | tmux（前缀键 `Ctrl-A`）+ TPM | [tmux/](tmux/) |
@@ -143,7 +145,7 @@ Homebrew 的 `magpie` Cask 只安装 `/Applications/magpie.app`，不提供命�
 flowchart TD
     A["git clone → ~/dotfiles"] --> B["bash scripts/restore.sh"]
     B --> C["准备：创建 ~/.config 与 ~/.hushlogin"]
-    C --> D["软链接 14 个配置目录到 ~/.config"]
+    C --> D["软链接 15 个配置目录到 ~/.config"]
     D --> E["brew trust + brew bundle --file=~/dotfiles/Brewfile"]
     E --> F["链接 magpie CLI 到 ~/.local/bin/magpie"]
     F --> G["ya pkg install 恢复 Yazi 插件"]

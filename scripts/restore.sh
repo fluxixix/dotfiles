@@ -121,7 +121,7 @@ link_file() {
 # ──────────────────────────────────────────────────
 section "Config dirs"
 
-for dir in bat btop fish ghostty git kaku mihomo npm nvim pip starship tmux uv yazi; do
+for dir in bat btop defi fish ghostty git kaku mihomo npm nvim pip starship tmux uv yazi; do
 	link_dir "$DOTFILES_DIR/$dir" "$CONFIG_DIR/$dir" || true
 done
 # ──────────────────────────────────────────────────
