@@ -4,7 +4,7 @@
 # usage.sh — 把 magpie usage 的统计渲染成带占比条与颜色的表格
 #
 # 用法: bash scripts/usage.sh [选项] [today|7d|30d|all]
-#   --compact   只输出精简小节（给 quota 概览用：总计 + 前 3 个模型）
+#   --compact   只输出精简小节（给 quota 概览用：总计 + 全部模型）
 #   --no-color  不输出颜色（管道里默认就是无色）
 #   --days <n>  改为「近 n 天」的窗口
 #   --last <d>  改为「最近 d」的窗口（如 24h、90m、1.5 days）
@@ -28,7 +28,7 @@ usage_text() {
 用法: bash scripts/usage.sh [选项] [today|7d|30d|all]
 
 选项:
-  --compact   只输出精简小节（总计 + 前 3 个模型）
+  --compact   只输出精简小节（总计 + 全部模型）
   --no-color  不输出颜色
   --days <n>  近 n 天
   --last <d>  最近 d（如 24h、90m、1.5 days）
@@ -246,13 +246,13 @@ END {
 		dk[j + 1] = key
 	}
 
-	# 名称列宽随内容伸缩（20–34），避免长模型名撑破对齐
+	# 名称列宽随内容伸缩（20–44），避免长模型名撑破对齐
 	mw = 20
 	for (i = 1; i <= nm; i++) if (length(mk[i]) > mw) mw = length(mk[i])
-	if (mw > 34) mw = 34
+	if (mw > 44) mw = 44
 	aw = 20
 	for (i = 1; i <= na; i++) if (length(ak[i]) > aw) aw = length(ak[i])
-	if (aw > 34) aw = 34
+	if (aw > 44) aw = 44
 
 	if (compact == "1") {
 		printf "%s用量%s %s· %s%s   %s%s tokens%s %s·%s %s%d 次%s %s·%s %s≈%s%s %s·%s 缓存命中 %s%.0f%%%s\n",
@@ -262,26 +262,13 @@ END {
 			c_yel, fmt_cost(cost), c_off, c_dim, c_off,
 			c_bold, hit, c_off
 
-		shown = (nm < 3 ? nm : 3)
-		for (i = 1; i <= shown; i++) {
+		# 全部模型都列出来，不再把尾部折叠成「其余 N 个模型」
+		for (i = 1; i <= nm; i++) {
 			k = mk[i]
 			share = (cost > 0 ? mm[k] / cost : 0)
 			printf "  %s %s %4s%%  %s%s%s\n",
 				pad(k, mw), bar(share), sprintf("%.0f", share * 100),
 				c_yel, fmt_cost(mm[k]), c_off
-		}
-		if (nm > shown) {
-			rest = 0
-			for (i = shown + 1; i <= nm; i++) rest += mm[mk[i]]
-			rshare = (cost > 0 ? rest / cost : 0)
-			cnt = nm - shown
-			lbl = "其余 " cnt " 个模型"
-			# 「其余 N 个模型」的显示宽度 = 12 + N 的位数（5 个汉字 + 2 个空格）
-			need = mw - (12 + length(cnt))
-			while (need-- > 0) lbl = lbl " "
-			printf "  %s%s%s %s %4s%%  %s%s%s\n",
-				c_dim, lbl, c_off, bar(rshare), sprintf("%.0f", rshare * 100),
-				c_yel, fmt_cost(rest), c_off
 		}
 		exit
 	}

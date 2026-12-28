@@ -112,7 +112,7 @@ Homebrew 的 `magpie` Cask 只安装 `/Applications/magpie.app`，不提供命�
 | [npm/](npm/) | npm / pnpm 配置（`npmrc`，npmmirror 镜像与缓存路径） |
 | [nvim/](nvim/) | 基于 lazy.nvim 的 AstroNvim v7 配置（`init.lua`、`lua/`、`lazy-lock.json`） |
 | [pip/](pip/) | pip 配置（`pip.conf`，清华 PyPI 镜像） |
-| [scripts/](scripts/) | 部署、校验、代理与 magpie 展示脚本（`setup.sh`、`restore.sh`、`ci-check.sh`、`check-brewfile.sh`、`mihomo-setup.sh`、`mihomo-selftest.sh`、`mihomo-bench.sh`、`sub2clash.py`、`quota-check.sh`、`usage.sh`）；`privacy-*.sh` 由 privacy.sexy 生成，不入库 |
+| [scripts/](scripts/) | 部署、校验、代理与 magpie 展示脚本（`setup.sh`、`restore.sh`、`ci-check.sh`、`check-brewfile.sh`、`mihomo-setup.sh`、`mihomo-selftest.sh`、`mihomo-bench.sh`、`sub2clash.py`、`quota-check.sh`、`usage.sh`、`purge-opencode-sessions.sh`）；`privacy-*.sh` 由 privacy.sexy 生成，不入库 |
 | [starship/](starship/) | Starship 提示符及各模块符号（`starship.toml`） |
 | [tmux/](tmux/) | `tmux.conf`（前缀键、Catppuccin 状态栏、TPM 插件） |
 | [uv/](uv/) | uv 配置（`uv.toml`，清华 PyPI 镜像） |
@@ -394,8 +394,10 @@ DeepSeek
   minimax-cn/minimax-m4     ▰▰▰▰▰▰▰▰▰▰   98%  $2.61
   deepseek/deepseek-flash   ▰▱▱▱▱▱▱▱▱▱    1%  $0.034
   kimi/k3.2-flash           ▰▱▱▱▱▱▱▱▱▱    0%  $0.0068
-  其余 1 个模型             ▰▱▱▱▱▱▱▱▱▱    0%  $0.0003
+  opencode/gpt-5            ▰▱▱▱▱▱▱▱▱▱    0%  $0.0003
 ```
+
+这段小节会**列出窗口内所有用到的模型**（按花费降序），不再把尾部折叠成「其余 N 个模型」。
 
 颜色只在 stdout 是终端时输出；`--no-color` 或环境变量 `NO_COLOR` 可关闭。
 
@@ -414,7 +416,7 @@ usage 7d             # 近 7 天
 usage all            # 全部
 usage --days 3       # 近 3 天
 usage --last 24h     # 最近 24 小时
-usage --compact      # 精简小节（quota 概览末尾那段就是它）
+usage --compact      # 精简小节（总计 + 全部模型；quota 概览末尾那段就是它）
 usage --no-color     # 强制无色
 ```
 
@@ -439,7 +441,24 @@ Agent（按花费）
   ▁▂▃▁▁▂▅▇▃▂▁▁▂▃  12-14 → 12-27   最高 $0.95（12-26）
 ```
 
-口径：tokens = input + output（与 `magpie usage` 的标题数字一致），花费是 `cost_usd` 求和，模型按 `provider/served_model` 聚合，缓存命中率 = cache read ÷ (cache read + input)。名称列宽随内容伸缩（20–34）；占比条同样是每格 10% 的斜粗格——已用格 `▰` 青→蓝渐变、空槽 `▱` 暗灰，无色时同样靠形状区分；表格内各行紧凑排列，只在分节（模型 / Agent / 每日）之间留空行；颜色只在终端输出，`--no-color` 或 `NO_COLOR` 可关闭。
+口径：tokens = input + output（与 `magpie usage` 的标题数字一致），花费是 `cost_usd` 求和，模型按 `provider/served_model` 聚合，缓存命中率 = cache read ÷ (cache read + input)。名称列宽随内容伸缩（20–44）；占比条同样是每格 10% 的斜粗格——已用格 `▰` 青→蓝渐变、空槽 `▱` 暗灰，无色时同样靠形状区分；表格内各行紧凑排列，只在分节（模型 / Agent / 每日）之间留空行；颜色只在终端输出，`--no-color` 或 `NO_COLOR` 可关闭。
+
+### `session-unknown` 是什么
+
+用量里偶尔会出现一行 `session-unknown/xxx`。它**不是真的 provider**：magpie 会去读各 agent 的本地会话历史（`magpie sessions read on opencode`），这些调用没走 magpie 网关、记不到真实供应商，magpie 就统一打成 `session-unknown`（二进制里叫 `UnknownProvider`，注释是 "groups local session calls without claiming a supplier"）。
+
+要清掉这类记录，删掉对应的 opencode 会话即可（备份后删除，聊天记录会一起没）：
+
+```sh
+bash scripts/purge-opencode-sessions.sh            # 预览，将删哪些会话
+bash scripts/purge-opencode-sessions.sh --delete    # 备份后删除
+```
+
+不想丢聊天记录、只想让统计里不再出现这一类，就让 magpie 别再读 opencode 的会话历史：
+
+```sh
+magpie sessions read off opencode
+```
 
 ## 🌐 终端代理
 
@@ -470,7 +489,7 @@ mihomo -t -f ~/.config/mihomo/config.yaml                    # 只校验配置
 mihomo -d ~/.config/mihomo -f ~/.config/mihomo/config.yaml   # 前台运行
 ```
 
-Fish 里有快捷命令：`mh` 前台启动（7890 被别的程序占用会先提示），`mht` 只校验配置；额外参数会透传给 `mihomo`，例如 `mh -v`。`mhs` 跑 `scripts/mihomo-selftest.sh` 链路自检，参数同样透传，例如 `mhs --restart`。
+Fish 里有快捷命令：`mh` 前台启动（7890 被别的程序占用会先提示），`mht` 只校验配置；额外参数会透传给 `mihomo`，例如 `mh -v`。`mhs` 跑 `scripts/mihomo-selftest.sh` 链路自检，参数同样透传，例如 `mhs --restart`。`mhb` 跑 `scripts/mihomo-bench.sh` 实测各节点到 GitHub 的下载速度（见下）。
 
 **选节点：`AUTO` 组 vs `mhb` 实测**。`config.yaml` 里除了 `PROXY`（规则引用的组）还有 `AUTO`：`url-test` 按延迟挑最快的存活节点，用 gstatic 的 204 空响应探测，**不消耗流量包**。`PROXY` 默认指向 `AUTO`，也能在面板里手动钉某个节点。
 
