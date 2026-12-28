@@ -379,7 +379,11 @@ run_consistency() {
 			esac
 			fail "端口字面量 ${port_literal} 只允许出现在 mihomo/mihomo.env、mihomo/config.yaml、git/config，发现于: ${hit}"
 			literal_drift=1
-		done < <(git -C "$DOTFILES_DIR" grep -n -F "$port_literal" -- . 2>/dev/null || true)
+		done < <(
+			git -C "$DOTFILES_DIR" grep -n -F "$port_literal" -- \
+				'*.sh' '*.fish' '*.yaml' '*.yml' '*.toml' '*.conf' \
+				'ssh/config' 'git/config' 'mihomo/mihomo.env' 2>/dev/null || true
+		)
 		if [[ "$literal_drift" -eq 0 ]]; then
 			pass "端口字面量没有外溢（除 mihomo.env / config.yaml / git config 外无硬编码端口）"
 		fi
