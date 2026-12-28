@@ -110,6 +110,7 @@ else
 	BLOCK="Host github.com
   HostName ssh.github.com
   Port 443
+  ProxyCommand sh -c 'nc -X 5 -x 127.0.0.1:7890 %h %p 2>/dev/null || nc %h %p'
   AddKeysToAgent yes
   UseKeychain yes
   IdentitiesOnly yes

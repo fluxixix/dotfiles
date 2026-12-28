@@ -47,6 +47,11 @@
 [safe]
 	directory = *
 
+[http]
+	# GitHub 直连被限速（实测 ~60 KiB/s），走 mihomo 混合口 7890（实测 ~1.6 MiB/s）
+	# 仅影响 http(s) 协议的 remote；SSH 走 ~/.ssh/config 的 ProxyCommand
+	proxy = http://127.0.0.1:7890
+
 [delta "mellow-barbet"]
     # author: https://github.com/kvrohit
     # To configure terminal colors see https://github.com/kvrohit/mellow.nvim#terminals

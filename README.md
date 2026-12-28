@@ -106,7 +106,7 @@ Homebrew 的 `magpie` Cask 只安装 `/Applications/magpie.app`，不提供命�
 | [defi/](defi/) | Defi 窗口管理器配置（`config.toml`：外边距 8px、手势总览、菜单栏图标样式） |
 | [fish/](fish/) | `config.fish`（环境变量、PATH、缩写、fzf、7890 在监听时自动挂终端代理）、`functions/`（`u`、`y`、`proxy`、`unproxy`、`px`、`ripgrep_search`、`quota`、`quota_warn`、`usage`、`mh`、`mht`、`mhs`）、`secrets.example.fish` 模板与 `themes/`（Rosé Pine 主题）；`fish_plugins` 为 Fisher 插件清单 |
 | [ghostty/](ghostty/) | Ghostty 终端配置（字体、主题、窗口、键位、剪贴板）与 `shaders/` 自定义光标着色器 |
-| [git/](git/) | 用户信息、Delta（含内联 `mellow-barbet` 主题）、同步策略与全局忽略（`config`、`ignore`） |
+| [git/](git/) | 用户信息、Delta（含内联 `mellow-barbet` 主题）、同步策略与全局忽略（`config`、`ignore`）；`http.proxy` 指向 mihomo 7890，让 HTTPS 协议的 git remote 走代理 |
 | [kaku/](kaku/) | Kaku 终端的 Lua 配置（`kaku.lua`，WezTerm 兼容 API）；其余文件由 Kaku 托管，不入库 |
 | [mihomo/](mihomo/) | mihomo 代理基础配置（`config.yaml`：`mixed-port 7890`、国内直连 + `MATCH,PROXY` 兜底）；`proxies.yaml`（节点，含凭证）与 Geo 数据 / 缓存不入库 |
 | [npm/](npm/) | npm / pnpm 配置（`npmrc`，npmmirror 镜像与缓存路径） |
@@ -511,6 +511,17 @@ curl -s "http://127.0.0.1:9090/proxies/PROXY/delay?url=http%3A%2F%2Fwww.gstatic.
 - 大小写变量都会设（`curl` 只认小写 `http_proxy`、不认大写 `HTTP_PROXY`），同时设 `NO_PROXY=localhost,127.0.0.1,::1` 让本机服务直连。
 - 想让这台机器新开终端都不自动挂：在 fish 里执行 `set -U fish_auto_proxy 0`；恢复用 `set -U fish_auto_proxy 1`。
 - 非交互 shell（`fish -c ...` 脚本）不会自动挂，避免污染脚本环境。
+
+### Git / SSH 也要显式走代理
+
+`http_proxy` 这类环境变量只对 **HTTP(S) 协议**生效。`git clone git@github.com:xxx` 走的是 SSH 协议，Git 和 OpenSSH 都不会读这些变量——SSH 也不读 `http.proxy` 配置。没配代理时 SSH 是裸奔直连 GitHub，实测被限速到 **60 KiB/s**，还会在传输中途被掐断（`fetch-pack: unexpected disconnect`）；走 mihomo 后同仓库实测 **3.2 MiB/s**，7.8 MiB 用了 10 秒。
+
+两处都要配，缺一不可：
+
+- **SSH（`git@github.com:`）** → `~/.ssh/config` 的 `ProxyCommand`：`nc -X 5 -x 127.0.0.1:7890 %h %p`（macOS 自带 nc 支持 `-X 5` socks5 与 `-x`）。`scripts/setup.sh` 生成的 `Host github.com` 块已带上这行。
+- **HTTPS（`https://github.com/`）** → `git/config` 的 `http.proxy = http://127.0.0.1:7890`，由 Git 的 libcurl 读取。
+
+`~/.ssh/config` 里那条 `ProxyCommand` 写成 `sh -c 'nc -X 5 -x 127.0.0.1:7890 %h %p 2>/dev/null || nc %h %p'`：第一个 `nc` 连不通代理时回落到直连，mihomo 没起来也不会彻底连不上 GitHub。
 
 链路自检：`scripts/mihomo-selftest.sh` 把「钥匙串订阅 → `proxies.yaml` → `mihomo -t` → LaunchAgent → 控制器/面板 → 真实分流」整条链路跑一遍，逐项输出 `[✓]/[✗]` 并以非零码退出。默认只读，不改任何文件：
 
