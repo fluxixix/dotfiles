@@ -104,7 +104,7 @@ Homebrew 的 `magpie` Cask 只安装 `/Applications/magpie.app`，不提供命�
 | [bat/](bat/) | bat 配置（默认 `--theme="Catppuccin Mocha"`，主题由 bat 内置提供） |
 | [btop/](btop/) | btop 资源监视器配置（`btop.conf`，greyscale 主题、`vim_keys`、预设布局） |
 | [defi/](defi/) | Defi 窗口管理器配置（`config.toml`：外边距 8px、手势总览、菜单栏图标样式） |
-| [fish/](fish/) | `config.fish`（环境变量、PATH、缩写、fzf、7890 在监听时自动挂终端代理）、`functions/`（`u`、`y`、`proxy`、`unproxy`、`px`、`ripgrep_search`、`quota`、`quota_warn`、`usage`、`mh`、`mht`、`mhs`、`mhb`）、`secrets.example.fish` 模板与 `themes/`（Rosé Pine 主题）；`fish_plugins` 为 Fisher 插件清单 |
+| [fish/](fish/) | `config.fish`（环境变量、PATH、缩写、fzf、7890 在监听时自动挂终端代理）、`functions/`（`u`、`y`、`proxy`、`unproxy`、`px`、`ripgrep_search`、`quota`、`quota_warn`、`usage`、`mh`、`mht`、`mhs`、`mhb`、`mhq`）、`secrets.example.fish` 模板与 `themes/`（Rosé Pine 主题）；`fish_plugins` 为 Fisher 插件清单 |
 | [ghostty/](ghostty/) | Ghostty 终端配置（字体、主题、窗口、键位、剪贴板）与 `shaders/` 自定义光标着色器 |
 | [git/](git/) | 用户信息、Delta（含内联 `mellow-barbet` 主题）、同步策略与全局忽略（`config`、`ignore`）；`http.proxy` 指向 mihomo 7890，让 HTTPS 协议的 git remote 走代理 |
 | [kaku/](kaku/) | Kaku 终端的 Lua 配置（`kaku.lua`，WezTerm 兼容 API）；其余文件由 Kaku 托管，不入库 |
@@ -112,7 +112,7 @@ Homebrew 的 `magpie` Cask 只安装 `/Applications/magpie.app`，不提供命�
 | [npm/](npm/) | npm / pnpm 配置（`npmrc`，npmmirror 镜像与缓存路径） |
 | [nvim/](nvim/) | 基于 lazy.nvim 的 AstroNvim v7 配置（`init.lua`、`lua/`、`lazy-lock.json`） |
 | [pip/](pip/) | pip 配置（`pip.conf`，清华 PyPI 镜像） |
-| [scripts/](scripts/) | 部署、校验、代理与 magpie 展示脚本（`setup.sh`、`restore.sh`、`ci-check.sh`、`check-brewfile.sh`、`mihomo-setup.sh`、`mihomo-selftest.sh`、`mihomo-bench.sh`、`sub2clash.py`、`quota-check.sh`、`usage.sh`、`purge-opencode-sessions.sh`）；`privacy-*.sh` 由 privacy.sexy 生成，不入库 |
+| [scripts/](scripts/) | 部署、校验、代理与 magpie 展示脚本（`setup.sh`、`restore.sh`、`ci-check.sh`、`check-brewfile.sh`、`mihomo-setup.sh`、`mihomo-selftest.sh`、`mihomo-bench.sh`、`mihomo-quota.sh`、`sub2clash.py`、`quota-check.sh`、`usage.sh`、`purge-opencode-sessions.sh`）；`privacy-*.sh` 由 privacy.sexy 生成，不入库 |
 | [starship/](starship/) | Starship 提示符及各模块符号（`starship.toml`） |
 | [tmux/](tmux/) | `tmux.conf`（前缀键、Catppuccin 状态栏、TPM 插件） |
 | [uv/](uv/) | uv 配置（`uv.toml`，清华 PyPI 镜像） |
@@ -509,6 +509,14 @@ mhb --auto       # 测完切回 AUTO 组
 ```
 
 测速文件默认取 GitHub 上的 1.2 MB 文件（`three.js` 的固定 tag 版本），因为测的必须是"到 GitHub 的实际速度"——用第三方测速站的话瓶颈在对方，测出来的排序和 GitHub 对不上。每个节点下一份，候选集约 25 MB，`--all` 约 45 MB。
+
+**查流量**：`mhq` 读订阅链接的 `subscription-userinfo` 头（只发一个 HEAD 请求，不下载订阅内容，链接从钥匙串取、绝不打印明文），显示已用 / 总量 / 剩余 / 到期时间和日均可用额度：
+
+```sh
+mhq              # 流量包用量
+mhq --raw       # 只打原始的 subscription-userinfo 行
+mhq --json      # 输出 JSON，给脚本消费
+```
 
 `scripts/mihomo-setup.sh` 会装一个 LaunchAgent（`~/Library/LaunchAgents/local.mihomo.plist`，`RunAtLoad` + `KeepAlive`）：开机自动用仓库这份配置起 mihomo，进程崩了会自动重启；日志在 `~/.config/mihomo/mihomo.log`（不入库）。手动控制：
 
