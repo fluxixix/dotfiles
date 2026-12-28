@@ -127,4 +127,5 @@ config.line_height = 1.2
 config.show_tab_index_in_tab_bar = true
 config.window_background_opacity = 1
 config.macos_window_background_blur = 0
+config.restore_previous_session = false
 return config
