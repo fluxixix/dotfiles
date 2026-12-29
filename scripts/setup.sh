@@ -7,8 +7,40 @@ IFS=$'\n\t'
 # Colors & logging
 # ──────────────────────────────────────────────────
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=scripts/lib/common.sh
-source "$SCRIPT_DIR/lib/common.sh"
+if [[ -f "$SCRIPT_DIR/lib/common.sh" ]]; then
+	# 在仓库内运行：复用公共函数
+	# shellcheck source=scripts/lib/common.sh
+	source "$SCRIPT_DIR/lib/common.sh"
+else
+	# 独立下载运行（如 curl 到 /tmp 后执行）：仓库还没克隆，
+	# lib/common.sh 不存在，这里内联 setup.sh 用到的最小子集。
+	if [[ -z "${NO_COLOR:-}" && -t 1 ]]; then
+		GREEN=$'\033[0;32m'
+		YELLOW=$'\033[1;33m'
+		RED=$'\033[0;31m'
+		NC=$'\033[0m'
+	else
+		GREEN=""
+		YELLOW=""
+		RED=""
+		NC=""
+	fi
+	info() { echo -e "${GREEN}[✓]${NC} $*"; }
+	warn() { echo -e "${YELLOW}[!]${NC} $*" >&2; }
+	die() {
+		echo -e "${RED}[✗]${NC} $*" >&2
+		exit 1
+	}
+	section() { echo -e "\n${YELLOW}── $* ──${NC}"; }
+	# 与 lib/common.sh 保持一致：HOMEBREW_MIRROR=1 时切清华 TUNA
+	setup_homebrew_mirror() {
+		[[ "${HOMEBREW_MIRROR:-0}" == "1" ]] || return 0
+		export HOMEBREW_API_DOMAIN="${HOMEBREW_API_DOMAIN:-https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles/api}"
+		export HOMEBREW_BOTTLE_DOMAIN="${HOMEBREW_BOTTLE_DOMAIN:-https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles}"
+		export HOMEBREW_BREW_GIT_REMOTE="${HOMEBREW_BREW_GIT_REMOTE:-https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/brew.git}"
+		export HOMEBREW_CORE_GIT_REMOTE="${HOMEBREW_CORE_GIT_REMOTE:-https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/homebrew-core.git}"
+	}
+fi
 
 trap 'die "Error on line $LINENO"' ERR
 
