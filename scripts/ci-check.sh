@@ -246,57 +246,17 @@ run_consistency() {
 		pass "根目录下所有目录均已纳入清单或白名单"
 	fi
 
-	# 3a. 文档 → 清单：README fish 代码块中的目录列表需与脚本清单逐项逐序一致
-	local -a README_LIST=()
-	local readme_line readme_inner
-	readme_line="$(grep -E '^for dir in ' "$DOTFILES_DIR/README.md" | head -1 || true)"
-	if [[ -z "$readme_line" ]]; then
-		fail "无法从 README.md 解析 fish 目录清单（未找到 'for dir in ...' 行）"
-	else
-		readme_inner="${readme_line#*in }"
-		readme_inner="${readme_inner%%;*}"
-		read -r -a README_LIST <<<"$readme_inner"
-
-		local mismatch=0
-		if [[ ${#README_LIST[@]} -ne ${#MANIFEST[@]} ]]; then
-			fail "README 目录清单数量与 restore.sh 不一致（脚本 ${#MANIFEST[@]} 项 / README ${#README_LIST[@]} 项）"
-			mismatch=1
+	# 3. 文档 → 清单：README 必须提到清单里的每个工具（防 README 漏写新工具；
+	#    只查「提到」，不绑具体格式，README 怎么排版都行）
+	local missing_in_readme=0
+	for name in "${MANIFEST[@]}"; do
+		if ! grep -qF "\`$name\`" "$DOTFILES_DIR/README.md"; then
+			fail "README 未提到清单中的工具: $name"
+			missing_in_readme=1
 		fi
-		for ((i = 0; i < ${#MANIFEST[@]} && i < ${#README_LIST[@]}; i++)); do
-			if [[ "${MANIFEST[$i]}" != "${README_LIST[$i]}" ]]; then
-				fail "README 目录清单第 $((i + 1)) 项与脚本不一致: 脚本='${MANIFEST[$i]}' README='${README_LIST[$i]}'"
-				mismatch=1
-			fi
-		done
-		for ((i = ${#README_LIST[@]}; i < ${#MANIFEST[@]}; i++)); do
-			fail "README 目录清单缺少第 $((i + 1)) 项: 脚本='${MANIFEST[$i]}' README=(无)"
-			mismatch=1
-		done
-		for ((i = ${#MANIFEST[@]}; i < ${#README_LIST[@]}; i++)); do
-			fail "README 目录清单多出第 $((i + 1)) 项: 脚本=(无) README='${README_LIST[$i]}'"
-			mismatch=1
-		done
-		if [[ "$mismatch" -eq 0 ]]; then
-			pass "README 目录清单与 restore.sh 一致（顺序、数量、每个名字均相同）"
-		else
-			echo "    脚本清单:   ${MANIFEST[*]}" >&2
-			echo "    README清单: ${README_LIST[*]}" >&2
-		fi
-	fi
-
-	# 3b. 文档 → 清单：README 中「软链接 N 个配置目录」的计数需与清单长度一致
-	local count_str count_num
-	count_str="$(grep -oE '软链接 [0-9]+ 个配置目录' "$DOTFILES_DIR/README.md" | head -1 || true)"
-	if [[ -z "$count_str" ]]; then
-		fail "README 中未找到「软链接 N 个配置目录」的计数描述"
-	else
-		count_num="${count_str#软链接 }"
-		count_num="${count_num%% *}"
-		if [[ "$count_num" -eq ${#MANIFEST[@]} ]]; then
-			pass "README 计数描述与清单长度一致（软链接 $count_num 个配置目录）"
-		else
-			fail "README 计数描述与清单长度不一致: 期望 ${#MANIFEST[@]} 个，实际 $count_num 个"
-		fi
+	done
+	if [[ "$missing_in_readme" -eq 0 ]]; then
+		pass "README 提到了清单中的全部 ${#MANIFEST[@]} 个工具"
 	fi
 
 	# 4. 跟踪与忽略不冲突：不能有文件同时被跟踪又被忽略

@@ -1,124 +1,59 @@
 <div align="center">
-
-# dotfiles
-
-**Apple Silicon macOS 的个人配置仓库**
-
-终端 Ghostty / Kaku · Shell Fish · 编辑器 Neovim · 提示符 Starship · 包管理 Homebrew
-
-[![CI](https://github.com/fluxixix/dotfiles/actions/workflows/ci.yml/badge.svg)](https://github.com/fluxixix/dotfiles/actions/workflows/ci.yml)
-[![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-000000?style=flat-square&logo=apple&logoColor=white)](https://www.apple.com/macos/)
-
-[快速开始](#-快速开始) · [目录结构](#-目录结构) · [命令速查](#-命令速查) · [终端代理](#-终端代理) · [深入文档](docs/deploy.md)
-
+  <h1>dotfiles</h1>
+  <p><b>我的 macOS 配置，一条命令把新机器变成顺手的样子。Apple Silicon，终端、编辑器、代理和日常工具都在里面。</b></p>
+  <a href="https://github.com/fluxixix/dotfiles/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/fluxixix/dotfiles/ci.yml?style=flat-square&label=CI" alt="CI"></a>
+  <img src="https://img.shields.io/badge/macOS-Apple%20Silicon-black?style=flat-square" alt="macOS Apple Silicon">
 </div>
 
-> 这是 fluxixix 的个人配置，不是通用安装器。想借用请先 fork，并改掉 git 身份（`git/config`）、ssh 配置（`ssh/config`）和 mihomo 订阅；直接部署会把提交身份、密钥文件名和代理设置换成作者的。
+> 这是我自己的配置。想拿去用，先 fork，删掉用不上的，把 git 身份、ssh 配置和 mihomo 订阅换成你自己的再装，不然提交身份和代理都会变成我的。
 
-## 🚀 快速开始
+## 特性
 
-**新机从零部署**（会依次处理 Xcode CLT、SSH 密钥、Homebrew、Git，克隆仓库后自动部署；CLT 和公钥添加需要手动确认）：
+- **一条命令装完**：新机器上跑 setup，Xcode 命令行工具、SSH 密钥、Homebrew、Git 依次装好，克隆仓库后自动部署，GitHub 直连不了也能走镜像
+- **终端顺手**：Ghostty 和 Kaku 双终端，Fish + Starship，tmux 分屏，Yazi 管文件，键位尽量贴 Mac 习惯
+- **编辑器开箱能用**：Neovim（AstroNvim），插件版本钉在清单里，换机器装出来是同一个样子
+- **代理不折腾**：mihomo 端口只写在一个地方，fish、ssh、git 都读它，改端口不用到处找；`proxy` / `unproxy` 开关当前终端
+- **国内网络友好**：Homebrew、npm、pip、uv 都配了国内镜像，装东西不用等
+- **能自检**：`doctor` 看这台机器和仓库对不对得上，CI 在 arm64 macOS 上跑静态与一致性校验
+
+## 快速上手
+
+新机器从零开始：
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/fluxixix/dotfiles/main/scripts/setup.sh -o /tmp/setup.sh && bash /tmp/setup.sh
 ```
 
-GitHub 不可直连时走镜像（`GITHUB_PROXY` 默认 `https://ghproxy.net/`，可覆盖）：
+GitHub 直连不了的话，在链接前面加个镜像，比如 `https://ghproxy.net/`。
+
+已经克隆下来了，只想部署配置（前提是 Homebrew 和 Git 已经有了）：
 
 ```sh
-curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/fluxixix/dotfiles/main/scripts/setup.sh -o /tmp/setup.sh && bash /tmp/setup.sh
-```
-
-**已克隆仓库，只部署配置**（需要已装 Homebrew 与 Git）：
-
-```sh
-git clone https://github.com/fluxixix/dotfiles.git ~/dotfiles
 bash ~/dotfiles/scripts/restore.sh
 ```
 
-公开仓库用 HTTPS 匿名可读，不用先配 SSH key。SSH 地址只适合作者本人或有写权限的人；普通读者想改请先 fork，再克隆自己的 fork。
+仓库是公开的，HTTPS 直接能读；SSH 克隆是我自己用的，你要改就 fork 自己的那份。部署会把配置目录软链过去、接管 `~/.ssh/config`（原来的先备份）、按 Brewfile 装软件、把默认 shell 换成 Fish。不放心先 `bash scripts/restore.sh --dry-run` 看看它打算干什么，细节在 [docs/deploy.md](docs/deploy.md)。
 
-部署会改动这些：软链接 15 个配置目录到 `~/.config`、接管 `~/.ssh/config`（原文件先备份）、`brew bundle` 安装 Brewfile 全部软件、生成 mihomo 节点并设开机自启、链接 magpie CLI、恢复 Yazi/Kaku/tmux/Fisher 插件、创建 `secrets.fish` 模板（`600`，API Key 手动填）、把默认 shell 切成 Fish。Kaku 远程访问在配置里默认开启（带官方中继 tunnel，细节见 [docs/deploy.md](docs/deploy.md)），不想开先改 `kaku/kaku.lua`。
+## 里面有什么
 
-想先看会改什么：`bash scripts/restore.sh --dry-run` 只打印软链层差异并跳过包管理器，但仍会创建 `~/.config`、`~/.ssh` 等目录。日常自查用 `doctor`。
+一个工具一个目录，整个目录软链到 `~/.config/` 下面，翻目录就知道有什么：
 
-手动链接目录（与 `restore.sh` 清单一致，但不等价——不含 ssh、magpie 和插件恢复；目标已存在时 `ln -s` 会失败）：
+`fish` `ghostty` `kaku` `nvim` `tmux` `yazi` `starship` `git` `ssh` `mihomo` `bat` `btop` `defi` `npm` `pip` `uv`，再加上 [Brewfile](Brewfile) 和 [scripts/](scripts/) 里的维护脚本。
 
-```fish
-mkdir -p ~/.config
-for dir in bat btop defi fish ghostty git kaku mihomo npm nvim pip starship tmux uv yazi
-    ln -s ~/dotfiles/$dir ~/.config/$dir
-end
-```
+几个约定：API Key 放在 `~/.config/fish/conf.d/secrets.fish`，不进仓库；Homebrew 装了什么记在 `Brewfile.lock` 快照里。为什么这么搞，写在 [docs/design.md](docs/design.md)。
 
-国内镜像与部署细节见 [docs/deploy.md](docs/deploy.md)。
+## 平时用
 
-## 📁 目录结构
+- `u` — 一键更新：Homebrew、Neovim、Go、Node、Python 和各种插件，顺便刷新版本快照
+- `doctor` — 看看这台机器和仓库对不对得上
+- `proxy` / `unproxy` — 给当前终端开、关代理
 
-一个工具一个目录，部署时整目录软链到 `~/.config/<工具>/`：
+键位和函数在 [docs/keys.md](docs/keys.md)，代理怎么走的在 [docs/proxy.md](docs/proxy.md)，查 AI 额度的在 [docs/quota.md](docs/quota.md)。
 
-| 目录 / 文件 | 内容 |
-| --- | --- |
-| [bat/](bat/) · [btop/](btop/) · [defi/](defi/) | bat 预览、btop 监视、Defi 平铺窗口管理 |
-| [fish/](fish/) | `config.fish`、函数、主题、Fisher 插件清单 |
-| [ghostty/](ghostty/) · [kaku/](kaku/) | Ghostty 与 Kaku 终端配置（Kaku 其余文件由其托管，不入库） |
-| [git/](git/) · [ssh/](ssh/) | git 身份与 Delta；`~/.ssh/config` 模板（含 GitHub `ProxyCommand`） |
-| [mihomo/](mihomo/) | mihomo 基础配置；端口真相源 `mihomo.env` |
-| [npm/](npm/) · [pip/](pip/) · [uv/](uv/) | 国内镜像配置（npmmirror / 清华 PyPI） |
-| [nvim/](nvim/) | AstroNvim v7（lazy.nvim） |
-| [starship/](starship/) · [tmux/](tmux/) · [yazi/](yazi/) | 提示符；tmux（前缀 `Ctrl-A`、TPM）；文件管理器 |
-| [scripts/](scripts/) | 部署 `setup.sh`/`restore.sh`、诊断 `doctor.sh`、校验 `ci-check.sh`/`test-behavior.sh`/`check-brewfile.sh`、代理与额度脚本；公共函数在 `scripts/lib/common.sh` |
-| [Brewfile](Brewfile) · [Brewfile.lock](Brewfile.lock) | Homebrew 依赖清单与本机版本快照 |
-
-插件、主题、补全等由包管理器恢复，不入库（`fish/conf.d/` 里的 `secrets.fish`、`local.fish` 也放这里）。版本钉法见下节，取舍见 [docs/design.md](docs/design.md)。
-
-## 🔗 部署流程
-
-`restore.sh` 顺序：软链配置目录与 `ssh/config` → brew trust + `brew bundle` → mihomo 节点与自启 → magpie CLI → Yazi 插件 → Kaku 集成 → TPM 与 tmux 插件 → `secrets.fish` 模板 → 切换默认 shell → Fisher 插件。关键步骤失败即中止；mihomo、magpie、Yazi、Kaku、Fisher 等可选步骤失败只警告、继续执行，最后看输出确认。需要 sudo 的是写 `/etc/shells` 与 `chsh`；`gh auth login`、Magpie provider、OpenCode / Codex 登录不在仓库里，新机需重新配置。
-
-版本方面说实话：fish/tmux 插件和 Neovim 插件钉了版本（`fish/fish_plugins`、`tmux/tmux.conf`、`nvim/lazy-lock.json`），Homebrew 不支持锁版本，`Brewfile.lock` 只是快照——新机 `brew bundle` 装的是当时最新版，快照的作用是让 CI 和 `doctor` 能发现漂移。细节见 [docs/deploy.md](docs/deploy.md)。
-
-## ⚡ 命令速查
-
-| 命令 | 作用 |
-| --- | --- |
-| `u` | 更新 Homebrew / Neovim / Go / Node / Python / Fisher / tmux / Yazi，并刷新 `Brewfile.lock` 快照 |
-| `y` | 打开 Yazi，退出后切换到选定目录 |
-| `proxy` / `unproxy` / `px` | 开关当前终端的代理环境变量 |
-| `quota` / `usage` | magpie 额度概览 / 用量统计 |
-| `mh` / `mht` / `mhs` / `mhb` / `mhq` | mihomo 前台启动 / 校验 / 自检 / 测速选节点 / 查流量包 |
-| `doctor` | 诊断本机与仓库是否对得上 |
-
-`u` 是「升到最新」：Homebrew、Go（`@latest`）、npm 全局包、Neovim 插件都会升，单项失败继续其余步骤并在结尾汇总失败数；它不拉取本仓库。完整键位与函数见 [docs/keys.md](docs/keys.md)。
-
-## 🌐 终端代理
-
-- **端口只有一个真相源**：`mihomo/mihomo.env` 的 `MIHOMO_PORT=7890`。fish 和 `ssh/config` 的 `ProxyCommand` 都运行时现读它，不用改；只有格式不支持变量的 `mihomo/config.yaml`（`mixed-port`）和 `git/config`（`http.proxy`）写了字面量，改端口时同步这两处，`scripts/ci-check.sh` 会比对并禁止字面量外溢。
-- **终端自动挂代理**：交互式 fish 启动时检测到端口有监听就执行 `proxy -q`；`unproxy` 只关当前终端。
-- **订阅只存钥匙串**：`scripts/mihomo-setup.sh` 生成 `proxies.yaml`（不入库）并安装 LaunchAgent 自启。
-
-架构与常见坑见 [docs/proxy.md](docs/proxy.md)。
-
-## ✅ 本地校验
+## 校验
 
 ```sh
-bash scripts/ci-check.sh        # 静态检查 + 仓库一致性检查
-bash scripts/test-behavior.sh   # 行为测试：配置能不能真的被加载
-bash scripts/check-brewfile.sh  # Brewfile 元数据校验（--fetch 会真的下载）
+bash scripts/ci-check.sh && bash scripts/test-behavior.sh && bash scripts/check-brewfile.sh
 ```
 
-CI 在 GitHub 托管的 arm64 macOS runner 上跑这三个脚本（push 到 `main`、PR、手动触发）：会下载校验工具、克隆第三方 tap 并联网查 Brewfile 元数据，但不做真实的端到端安装验证。
-
-## 📚 深入文档
-
-| 文档 | 内容 |
-| --- | --- |
-| [docs/deploy.md](docs/deploy.md) | 新机部署、国内镜像、配置落地方式 |
-| [docs/keys.md](docs/keys.md) | 完整键位表、Fish 缩写与函数速查 |
-| [docs/quota.md](docs/quota.md) | magpie 额度提醒、用量统计 |
-| [docs/proxy.md](docs/proxy.md) | mihomo 架构、端口、节点、订阅与自检 |
-| [docs/design.md](docs/design.md) | 设计取舍与代价 |
-
-<div align="center">
-<sub>用 <a href="https://fishshell.com">Fish</a> + <a href="https://starship.cc">Starship</a> + <a href="https://neovim.io">Neovim</a> 驱动</sub>
-</div>
+CI 跑的也是这一套。不过它只查静态的东西和一致性，不会真的装一遍。
