@@ -56,6 +56,12 @@ proxy-groups:
       - sub
 
 rules:
+  # 本机与内网直连：避免开系统代理后，Codex 等客户端把 http://127.0.0.1:3425 交给代理远端
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR6,::1/128,DIRECT,no-resolve
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
   # 国内直连
   - GEOSITE,cn,DIRECT
   - GEOIP,cn,DIRECT,no-resolve
